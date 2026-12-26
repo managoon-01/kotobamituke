@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ことばみつけ</title>
+  <style>
+    :root {
+      --washi-bg: #faf6ef;
+      --washi-card: #fffdf9;
+      --washi-sub: #f2ece0;
+      --border-soft: #e2d8c5;
+      --sumi: #2c2a29;
+      --sumi-sub: #6d665d;
+      --shu: #c84b31;
+      --shu-hover: #ab3c24;
+      --shu-light: #fdf0ed;
+      --ai: #3d628c;
+      --ai-light: #eef4fa;
+      --matcha: #4f7a43;
+      --matcha-light: #eef6eb;
+      --yamabuki: #c98d24;
+      --yamabuki-light: #fcf5e3;
+
+      /* 言葉のかたまり色（藍・抹茶・山吹） */
+      --g0-bg: rgba(61, 98, 140, 0.16);
+      --g0-bd: rgba(61, 98, 140, 0.65);
+      --g0-card-bg: #f1f6fb;
+      --g0-card-bd: #b3cce3;
+      --g1-bg: rgba(79, 122, 67, 0.17);
+      --g1-bd: rgba(79, 122, 67, 0.65);
+      --g1-card-bg: #f1f7ee;
+      --g1-card-bd: #b8d4ac;
+      --g2-bg: rgba(201, 141, 36, 0.18);
+      --g2-bd: rgba(201, 141, 36, 0.7);
+      --g2-card-bg: #fcf6e8;
+      --g2-card-bd: #e5cb90;
+
+      /* OS標準の丸みのあるフォント（外部CDN不使用） */
+      --font-round: "Hiragino Maru Gothic ProN", "HGMaruGothicMPRO", "HG丸ｺﾞｼｯｸM-PRO", "Yu Gothic UI", "BIZ UDGothic", "Meiryo", sans-serif;
+      /* タイトル専用 習字・毛筆風フォント */
+      --font-brush: "HGP行書体", "HG正楷書体-PRO", "YuKyokasho", "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--washi-bg);
+      background-image:
+        radial-gradient(rgba(150, 135, 110, 0.08) 1px, transparent 0),
+        radial-gradient(rgba(150, 135, 110, 0.05) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: var(--sumi);
+      font-family: var(--font-round);
+      line-height: 1.45;
+    }
+
+    button {
+      font-family: var(--font-round);
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* ==================== 画面共通 ==================== */
+    .screen {
+      display: none;
+      width: 100vw;
+      height: 100dvh;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    .screen.active { display: flex; }
+
+    /* スリムヘッダー */
+    .app-header {
+      flex-shrink: 0;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      z-index: 2;
+    }
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 16px;
+      background: var(--washi-card);
+      border: 2px solid var(--border-soft);
+      font-size: clamp(0.95rem, 1.7vw, 1.15rem);
+      font-weight: 800;
+      color: var(--sumi);
+      box-shadow: 0 2px 4px rgba(60, 50, 35, 0.06);
+    }
+    .btn-nav:hover { border-color: var(--shu); color: var(--shu); }
+
+    .btn-dict {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 16px;
+      background: var(--ai-light);
+      border: 2px solid #b8cde3;
+      font-size: clamp(0.95rem, 1.7vw, 1.15rem);
+      font-weight: 800;
+      color: var(--ai);
+      box-shadow: 0 2px 6px rgba(61, 98, 140, 0.12);
+    }
+    .btn-dict:hover { background: #e2edf8; border-color: var(--ai); }
+    .dict-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--ai);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .btn-sound {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 16px;
+      background: rgba(255, 253, 249, 0.92);
+      border: 2px solid var(--border-soft);
+      font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+      font-weight: 800;
+      color: var(--sumi-sub);
+    }
+    .btn-sound:hover { border-color: var(--shu); color: var(--sumi); }
+
+    /* ==================== 1. ホーム画面（伝統和柄SVG＋習字タイトル） ==================== */
+    #screen-home {
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .wagara-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .home-top-bar {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 2;
+    }
+    .home-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(36px, 9vh, 76px);
+      text-align: center;
+      padding: 20px;
+    }
+    /* タイトルのみ習字・毛筆風（囲みなし・大きく堂々と） */
+    .home-title {
+      font-family: var(--font-brush);
+      font-size: clamp(4.2rem, 11vw, 8.5rem);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #1f1d1b;
+      line-height: 1.18;
+      text-shadow:
+        0 2px 0 rgba(31, 29, 27, 0.25),
+        2px 5px 10px rgba(44, 42, 41, 0.16);
+    }
+    .btn-home-start {
+      padding: clamp(22px, 3.6vh, 30px) clamp(76px, 13vw, 132px);
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: clamp(1.65rem, 3.8vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      box-shadow: 0 10px 26px rgba(200, 75, 49, 0.36), 0 5px 0 #942e1a, inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .btn-home-start:hover {
+      background: var(--shu-hover);
+      box-shadow: 0 12px 30px rgba(200, 75, 49, 0.42), 0 5px 0 #942e1a;
+    }
+
+    /* ==================== 2. 設定画面（中央に大きく配置） ==================== */
+    .settings-center {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .settings-panel {
+      width: min(980px, 96vw);
+      background: var(--washi-card);
+      border: 2.5px solid var(--border-soft);
+      border-radius: 32px;
+      padding: clamp(22px, 4vh, 42px) clamp(24px, 4.5vw, 54px);
+      box-shadow: 0 10px 28px rgba(70, 58, 40, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(20px, 3.8vh, 34px);
+    }
+    .setting-block { display: flex; flex-direction: column; gap: 12px; }
+    .setting-title {
+      font-size: clamp(1.3rem, 2.8vw, 1.7rem);
+      font-weight: 800;
+      color: var(--sumi);
+      text-align: center;
+    }
+    .choice-row { display: grid; gap: 16px; }
+    .choice-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .choice-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .choice-btn {
+      padding: clamp(18px, 3.2vh, 28px) 14px;
+      border-radius: 22px;
+      background: var(--washi-sub);
+      border: 3px solid transparent;
+      font-size: clamp(1.45rem, 3.2vw, 2rem);
+      font-weight: 800;
+      color: var(--sumi);
+      text-align: center;
+    }
+    .choice-btn:hover { border-color: rgba(200, 75, 49, 0.45); }
+    .choice-btn.selected {
+      background: var(--shu-light);
+      border-color: var(--shu);
+      color: var(--shu);
+      box-shadow: 0 5px 14px rgba(200, 75, 49, 0.18);
+    }
+    .choice-sub {
+      display: block;
+      font-size: clamp(0.92rem, 1.8vw, 1.15rem);
+      font-weight: 700;
+      opacity: 0.82;
+      margin-top: 4px;
+    }
+    .btn-start-play {
+      margin: 4px auto 0;
+      width: min(460px, 90%);
+      padding: clamp(18px, 3.2vh, 26px) 28px;
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      box-shadow: 0 8px 20px rgba(200, 75, 49, 0.34), 0 5px 0 #942e1a;
+    }
+    .btn-start-play:hover { background: var(--shu-hover); }
+
+    /* ==================== 3. プレイ画面（画面いっぱい横向き2カラム） ==================== */
+    .header-progress {
+      flex: 1;
+      max-width: 460px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .progress-text { font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 800; color: var(--sumi); white-space: nowrap; }
+    .progress-track {
+      flex: 1;
+      height: 13px;
+      background: var(--washi-sub);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-soft);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--shu);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .play-grid {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      gap: 16px;
+      width: min(100%, 76vw);
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    /* 左カラム：縦書き問題エリア */
+    .left-stage {
+      flex: 0.72;
+      min-width: 160px;
+      min-height: 0;
+      background: var(--washi-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      box-shadow: inset 0 2px 8px rgba(70, 58, 40, 0.04);
+      overflow: hidden;
+    }
+    .vertical-board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #fbf8f1;
+      border: 1.5px solid #e8dfd0;
+      border-radius: 20px;
+      padding: 6px 14px;
+    }
+    .char-cell {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--sumi);
+      transition: background-color 0.2s ease;
+    }
+    .char-glyph {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      line-height: 1;
+      display: inline-block;
+    }
+    .group-0 { background: var(--g0-bg); border-left: 4px solid var(--g0-bd); border-right: 4px solid var(--g0-bd); }
+    .group-1 { background: var(--g1-bg); border-left: 4px solid var(--g1-bd); border-right: 4px solid var(--g1-bd); }
+    .group-2 { background: var(--g2-bg); border-left: 4px solid var(--g2-bd); border-right: 4px solid var(--g2-bd); }
+    .round-top { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+    .round-bottom { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+
+    .divider-slot {
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .divider-line {
+      width: 72%;
+      height: 2px;
+      border-top: 2px dashed transparent;
+      transition: all 0.16s ease;
+    }
+    .divider-slot:hover .divider-line {
+      border-top: 2px dashed rgba(200, 75, 49, 0.45);
+      width: 88%;
+    }
+    .divider-slot.active .divider-line {
+      height: 4px;
+      width: 100%;
+      border-top: none;
+      background: var(--shu);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(200, 75, 49, 0.35);
+    }
+    .divider-slot.active::before,
+    .divider-slot.active::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--shu);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .divider-slot.active::before { left: -4px; }
+    .divider-slot.active::after { right: -4px; }
+    /* 右カラム：できた言葉＆操作エリア（中央よりやや右までに収める） */
+    .right-panel {
+      flex: 1.18;
+      max-width: min(500px, 44vw);
+      min-width: 0;
+      min-height: 0;
+      background: var(--washi-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 24px;
+      padding: clamp(12px, 2vh, 20px) clamp(14px, 2vw, 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .guide-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--washi-sub);
+      border-radius: 16px;
+      padding: 10px 16px;
+    }
+    .guide-text { font-size: clamp(1.1rem, 2.2vw, 1.45rem); font-weight: 800; color: var(--sumi); }
+    .feedback-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+      font-weight: 800;
+      background: var(--shu-light);
+      color: var(--shu);
+      border: 2px solid #f0c2b8;
+    }
+    .feedback-pill.ok { background: var(--matcha-light); color: var(--matcha); border-color: #b4d4a8; }
+
+    .words-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(8px, 1.6vh, 14px);
+    }
+    .word-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: clamp(10px, 1.8vh, 18px) clamp(14px, 2vw, 22px);
+      border-radius: 20px;
+      border: 2.5px solid var(--border-soft);
+      background: #fbf9f4;
+      transition: all 0.2s ease;
+    }
+    .word-card.c0 { background: var(--g0-card-bg); border-color: var(--g0-card-bd); }
+    .word-card.c1 { background: var(--g1-card-bg); border-color: var(--g1-card-bd); }
+    .word-card.c2 { background: var(--g2-card-bg); border-color: var(--g2-card-bd); }
+    .word-card.empty { border-style: dashed; background: #faf7f0; opacity: 0.72; }
+    .word-card.clickable { cursor: pointer; }
+    .word-card.clickable:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(61, 98, 140, 0.14); }
+
+    .word-num {
+      flex-shrink: 0;
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--sumi-sub);
+    }
+    .word-body { flex: 1; text-align: center; min-width: 0; }
+    .word-inline {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .word-kana {
+      font-size: clamp(1.6rem, 3.6vw, 2.5rem);
+      font-weight: 800;
+      color: var(--sumi);
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+    }
+    .word-kanji {
+      font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+      font-weight: 700;
+      color: var(--sumi-sub);
+    }
+    .btn-card-dict {
+      position: relative;
+      flex-shrink: 0;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #c3d6e8;
+      color: var(--ai);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(61, 98, 140, 0.12);
+    }
+    .btn-card-dict:hover {
+      background: var(--ai-light);
+      border-color: var(--ai);
+    }
+    .new-dot {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(200, 75, 49, 0.35);
+      animation: popIn 0.35s ease;
+    }
+    .new-notice-bar {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: clamp(0.98rem, 1.8vw, 1.18rem);
+      font-weight: 800;
+      color: var(--shu);
+      background: var(--shu-light);
+      border: 1.5px solid #f0c2b8;
+      border-radius: 14px;
+      padding: 6px 14px;
+    }
+
+    /* 操作エリア：上に補助ボタン、下に特大メインボタン */
+    .controls-area {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn-sub {
+      min-height: clamp(50px, 7.5vh, 62px);
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: var(--washi-sub);
+      border: 2px solid var(--border-soft);
+      font-size: clamp(1.05rem, 2.1vw, 1.32rem);
+      font-weight: 800;
+      color: var(--sumi);
+      box-shadow: 0 3px 0 #d5cab6;
+    }
+    .btn-sub:hover:not(:disabled) { border-color: var(--shu); color: var(--shu); }
+    .btn-sub:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #d5cab6; }
+
+    /* 特大メインボタン（こたえあわせ / つぎのもんだいへ） */
+    .btn-main-action {
+      width: 100%;
+      min-height: clamp(70px, 11.5vh, 94px);
+      padding: 14px 24px;
+      border-radius: 22px;
+      background: var(--shu);
+      color: #fff;
+      font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      box-shadow: 0 8px 20px rgba(200, 75, 49, 0.34), 0 5px 0 #942e1a, inset 0 1px 0 rgba(255,255,255,0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-main-action:hover:not(:disabled) { background: var(--shu-hover); }
+    .btn-main-action:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 4px 10px rgba(200, 75, 49, 0.3), 0 2px 0 #942e1a; }
+    .btn-main-action.next {
+      background: var(--matcha);
+      box-shadow: 0 8px 20px rgba(79, 122, 67, 0.34), 0 5px 0 #34542b, inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .btn-main-action.next:hover { background: #3f6435; }
+    .btn-main-action.next:active { transform: translateY(3px); box-shadow: 0 4px 10px rgba(79, 122, 67, 0.3), 0 2px 0 #34542b; }
+
+    /* ==================== 4. 結果画面 ==================== */
+    #screen-result { align-items: center; justify-content: center; }
+    .result-card {
+      width: min(1040px, 96vw);
+      height: min(94dvh, 100%);
+      background: var(--washi-card);
+      border: 2.5px solid var(--border-soft);
+      border-radius: 30px;
+      padding: clamp(18px, 3vh, 32px) clamp(20px, 3.5vw, 40px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(70, 58, 40, 0.08);
+    }
+    .result-top { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+    .result-score { font-size: clamp(1.6rem, 3.6vw, 2.3rem); font-weight: 800; color: var(--shu); }
+    .found-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--washi-sub);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-content: flex-start;
+    }
+    .found-chip {
+      position: relative;
+      background: var(--washi-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: clamp(1.1rem, 2.2vw, 1.38rem);
+      font-weight: 800;
+      color: var(--sumi);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .found-chip:hover { border-color: var(--ai); color: var(--ai); }
+    .found-chip span { font-size: clamp(0.9rem, 1.8vw, 1.1rem); color: var(--sumi-sub); font-weight: 700; }
+    .found-chip .chip-new-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-left: 2px;
+    }
+    .result-actions { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn-res-main {
+      padding: 16px 38px;
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(200, 75, 49, 0.28), 0 4px 0 #942e1a;
+    }
+    .btn-res-sub {
+      padding: 14px 24px;
+      border-radius: 999px;
+      background: var(--washi-sub);
+      border: 2px solid var(--border-soft);
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      font-weight: 800;
+      color: var(--sumi);
+    }
+
+    /* ==================== 5. 国語辞典（ことばじてん）縦書き見開き画面 ==================== */
+    .btn-ruby-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 16px;
+      background: var(--washi-card);
+      border: 2px solid #b8cde3;
+      font-size: clamp(0.95rem, 1.7vw, 1.18rem);
+      font-weight: 800;
+      color: var(--ai);
+      box-shadow: 0 2px 6px rgba(61, 98, 140, 0.12);
+    }
+    .btn-ruby-toggle.on {
+      background: var(--ai);
+      border-color: var(--ai);
+      color: #fff;
+    }
+
+    /* ふりがな（ルビ）表示制御 */
+    #screen-dict.ruby-hidden rt { display: none; }
+    #screen-dict ruby { ruby-position: over; }
+    #screen-dict rt {
+      font-size: 0.48em;
+      font-weight: 700;
+      color: var(--ai);
+      letter-spacing: 0;
+    }
+
+    .dict-book {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1.38fr 0.92fr;
+      background: var(--washi-card);
+      border: 2px solid #d5c7ae;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(70, 58, 40, 0.09);
+      position: relative;
+    }
+
+    /* 左ページ：選択した言葉の完全縦書き詳細紙面 */
+    .dict-detail-page {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: stretch;
+      border-right: 2px solid #e5dac6;
+      background: var(--washi-card);
+      box-shadow: inset -12px 0 18px -12px rgba(80, 65, 45, 0.16);
+      padding: clamp(16px, 2.6vh, 28px) clamp(18px, 2.4vw, 32px);
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .dict-v-sheet {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-feature-settings: "vpal" 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(18px, 2.4vw, 30px);
+      padding: 4px 4px;
+    }
+    .dict-v-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-left: 2.5px solid #dfd4c0;
+      padding-left: clamp(14px, 2vw, 24px);
+      margin-left: 4px;
+      line-height: 2.15;
+    }
+    .dict-v-kana {
+      font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+      font-weight: 800;
+      color: var(--sumi);
+      letter-spacing: 0.1em;
+    }
+    .dict-v-kanji {
+      font-size: clamp(1.65rem, 2.8vw, 2.3rem);
+      font-weight: 800;
+      color: var(--sumi-sub);
+      letter-spacing: 0.06em;
+    }
+    .dict-v-pos {
+      padding: 10px 7px;
+      border-radius: 10px;
+      background: var(--washi-sub);
+      border: 1.5px solid var(--border-soft);
+      font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+      font-weight: 800;
+      color: var(--sumi-sub);
+      letter-spacing: 0.08em;
+      line-height: 1.4;
+    }
+    .dict-v-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dict-v-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+      font-weight: 700;
+      line-height: 2.2;
+      color: var(--sumi);
+    }
+    .dict-v-tag {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 7px;
+      border-radius: 9px;
+      font-size: clamp(1.05rem, 1.6vw, 1.28rem);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.35;
+      letter-spacing: 0.08em;
+    }
+    .dict-v-tag rt { color: #fff !important; }
+    .tag-imi { background: var(--sumi); }
+    .tag-rei { background: var(--ai); }
+    .tag-rui { background: var(--matcha); }
+    .tag-han { background: var(--shu); }
+    .tag-koto { background: var(--yamabuki); }
+
+    .dict-v-example {
+      background: var(--ai-light);
+      border-top: 4px solid var(--ai);
+      border-radius: 0 0 14px 14px;
+      padding: 14px 14px;
+      font-size: clamp(1.38rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      line-height: 2.2;
+      color: var(--sumi);
+    }
+    .dict-v-idiom {
+      background: var(--yamabuki-light);
+      border-top: 4px solid var(--yamabuki);
+      border-radius: 0 0 14px 14px;
+      padding: 14px 14px;
+      font-size: clamp(1.32rem, 2.1vw, 1.75rem);
+      font-weight: 700;
+      line-height: 2.2;
+      color: var(--sumi);
+    }
+    .dict-v-empty {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dict-v-empty-inner {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      color: var(--sumi-sub);
+      font-weight: 800;
+      font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+      line-height: 2.1;
+    }
+
+    /* 右ページ：縦書き50音一覧＋一番右端に「つめ（爪見出し）」 */
+    .dict-index-page {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fcfaf4;
+      box-shadow: inset 12px 0 18px -12px rgba(80, 65, 45, 0.14);
+      padding: 10px 10px 10px 14px;
+      gap: 10px;
+    }
+    .dict-stats-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--washi-sub);
+      padding: 8px 14px;
+      border-radius: 14px;
+    }
+    .dict-stats-label { font-size: clamp(1.05rem, 1.8vw, 1.28rem); font-weight: 800; color: var(--ai); white-space: nowrap; }
+    .dict-progress-track {
+      flex: 1;
+      height: 10px;
+      background: #e5dfd2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .dict-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ai);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .dict-index-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+    }
+    /* 縦書き言葉一覧（右から左へ並ぶ） */
+    .dict-v-list {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      overflow-x: auto;
+      overflow-y: hidden;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+    .dict-v-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      background: var(--washi-card);
+      border: 2px solid var(--border-soft);
+      font-weight: 800;
+      color: var(--sumi);
+      text-align: left;
+      flex-shrink: 0;
+      position: relative;
+      line-height: 1.9;
+    }
+    .dict-v-item:hover { border-color: var(--ai); }
+    .dict-v-item.selected {
+      background: var(--ai-light);
+      border-color: var(--ai);
+      box-shadow: 0 3px 10px rgba(61, 98, 140, 0.16);
+    }
+    .dict-v-item-kana { font-size: clamp(1.5rem, 2.6vw, 2.15rem); letter-spacing: 0.06em; }
+    .dict-v-item-kanji { font-size: clamp(1.15rem, 1.9vw, 1.55rem); font-weight: 700; color: var(--sumi-sub); }
+    .dict-v-item-new {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--shu);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      writing-mode: horizontal-tb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 一番右端の「つめ（爪見出し）」縦インデックスバー */
+    .kana-tsume-bar {
+      flex-shrink: 0;
+      width: 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 2px 0;
+      border-left: 2px solid #e5dac6;
+      padding-left: 6px;
+    }
+    .kana-tsume {
+      flex: 1;
+      width: 100%;
+      border-radius: 0 12px 12px 0;
+      background: var(--washi-card);
+      border: 1.5px solid var(--border-soft);
+      border-left: 4px solid #cbbda6;
+      font-size: clamp(1.1rem, 1.9vw, 1.38rem);
+      font-weight: 800;
+      color: var(--sumi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .kana-tsume:hover { border-color: var(--ai); color: var(--ai); }
+    .kana-tsume.active {
+      background: var(--ai);
+      border-color: var(--ai);
+      border-left-color: #264366;
+      color: #fff;
+    }
+    .kana-tsume.empty-row {
+      opacity: 0.36;
+      background: var(--washi-sub);
+    }
+
+    /* 縦向き（portrait）時の自動レイアウト調整 */
+    @media (orientation: portrait) {
+      .play-grid { flex-direction: column; gap: 10px; width: 100%; }
+      .left-stage { flex: 1.05; min-width: 0; }
+      .right-panel { flex: 1; max-width: 100%; padding: 10px 12px; }
+      .dict-book { grid-template-columns: 1fr; grid-template-rows: 1.1fr 0.9fr; }
+      .dict-detail-page { border-right: none; border-bottom: 2px solid #e5dac6; box-shadow: none; }
+      .dict-index-page { box-shadow: none; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake { animation: shake 0.36s ease; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.55) rotate(-10deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. ホーム画面 ==================== -->
+  <section id="screen-home" class="screen active">
+    <!-- ホーム画面専用：右上と左下に優雅に広がる伝統和柄SVG（画面の35〜45%程度） -->
+    <div class="wagara-bg" aria-hidden="true">
+      <!-- 右上の和柄（麻の葉＋梅花） -->
+      <svg style="position:absolute; top:0; right:0; width:min(540px, 56vw); height:min(400px, 54vh);" viewBox="0 0 540 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="pat-asanoha-corner" width="52" height="52" patternUnits="userSpaceOnUse">
+            <g stroke="#b29c7e" stroke-width="1" fill="none" opacity="0.38">
+              <polygon points="26,0 52,13 52,39 26,52 0,39 0,13"/>
+              <line x1="26" y1="0" x2="26" y2="52"/>
+              <line x1="0" y1="13" x2="52" y2="39"/>
+              <line x1="52" y1="13" x2="0" y2="39"/>
+            </g>
+          </pattern>
+          <clipPath id="clip-tr">
+            <path d="M110,0 L540,0 L540,360 Q365,300 265,190 Q175,92 110,0 Z"/>
+          </clipPath>
+        </defs>
+        <rect x="0" y="0" width="540" height="400" fill="url(#pat-asanoha-corner)" clip-path="url(#clip-tr)"/>
+        <!-- 梅花（朱・金茶） -->
+        <g transform="translate(425, 130)" opacity="0.30">
+          <circle cx="0" cy="-18" r="13" fill="#c84b31"/>
+          <circle cx="17" cy="-6" r="13" fill="#c84b31"/>
+          <circle cx="10.5" cy="14" r="13" fill="#c84b31"/>
+          <circle cx="-10.5" cy="14" r="13" fill="#c84b31"/>
+          <circle cx="-17" cy="-6" r="13" fill="#c84b31"/>
+          <circle cx="0" cy="0" r="6" fill="#faf6ef"/>
+        </g>
+        <g transform="translate(325, 62)" opacity="0.24">
+          <circle cx="0" cy="-12" r="8.5" fill="#c98d24"/>
+          <circle cx="11.5" cy="-4" r="8.5" fill="#c98d24"/>
+          <circle cx="7" cy="9.5" r="8.5" fill="#c98d24"/>
+          <circle cx="-7" cy="9.5" r="8.5" fill="#c98d24"/>
+          <circle cx="-11.5" cy="-4" r="8.5" fill="#c98d24"/>
+          <circle cx="0" cy="0" r="4" fill="#faf6ef"/>
+        </g>
+        <g transform="translate(478, 245)" opacity="0.22">
+          <circle cx="0" cy="-10" r="7.5" fill="#c98d24"/>
+          <circle cx="9.5" cy="-3" r="7.5" fill="#c98d24"/>
+          <circle cx="6" cy="8" r="7.5" fill="#c98d24"/>
+          <circle cx="-6" cy="8" r="7.5" fill="#c98d24"/>
+          <circle cx="-9.5" cy="-3" r="7.5" fill="#c98d24"/>
+          <circle cx="0" cy="0" r="3.5" fill="#faf6ef"/>
+        </g>
+      </svg>
+
+      <!-- 左下の和柄（青海波＋七宝＋梅花） -->
+      <svg style="position:absolute; bottom:0; left:0; width:min(580px, 60vw); height:min(380px, 52vh);" viewBox="0 0 580 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="pat-seigaiha-corner" width="60" height="30" patternUnits="userSpaceOnUse">
+            <g stroke="#3d628c" stroke-width="1.2" fill="none" opacity="0.28">
+              <circle cx="30" cy="30" r="26"/>
+              <circle cx="30" cy="30" r="18"/>
+              <circle cx="30" cy="30" r="10"/>
+              <circle cx="0" cy="30" r="26"/>
+              <circle cx="0" cy="30" r="18"/>
+              <circle cx="0" cy="30" r="10"/>
+              <circle cx="60" cy="30" r="26"/>
+              <circle cx="60" cy="30" r="18"/>
+              <circle cx="60" cy="30" r="10"/>
+            </g>
+          </pattern>
+          <pattern id="pat-shippo-corner" width="44" height="44" patternUnits="userSpaceOnUse">
+            <g stroke="#c98d24" stroke-width="1" fill="none" opacity="0.25">
+              <circle cx="22" cy="22" r="22"/>
+              <circle cx="0" cy="0" r="22"/>
+              <circle cx="44" cy="0" r="22"/>
+              <circle cx="0" cy="44" r="22"/>
+              <circle cx="44" cy="44" r="22"/>
+            </g>
+          </pattern>
+          <clipPath id="clip-bl-outer">
+            <path d="M0,45 Q175,85 285,195 Q365,275 470,380 L0,380 Z"/>
+          </clipPath>
+          <clipPath id="clip-bl-inner">
+            <path d="M0,155 Q125,185 205,265 Q255,315 320,380 L0,380 Z"/>
+          </clipPath>
+        </defs>
+        <rect x="0" y="0" width="580" height="380" fill="url(#pat-shippo-corner)" clip-path="url(#clip-bl-outer)"/>
+        <rect x="0" y="0" width="580" height="380" fill="url(#pat-seigaiha-corner)" clip-path="url(#clip-bl-inner)"/>
+        <!-- 梅花 -->
+        <g transform="translate(126, 252)" opacity="0.28">
+          <circle cx="0" cy="-16" r="11.5" fill="#c84b31"/>
+          <circle cx="15" cy="-5" r="11.5" fill="#c84b31"/>
+          <circle cx="9.5" cy="12.5" r="11.5" fill="#c84b31"/>
+          <circle cx="-9.5" cy="12.5" r="11.5" fill="#c84b31"/>
+          <circle cx="-15" cy="-5" r="11.5" fill="#c84b31"/>
+          <circle cx="0" cy="0" r="5.2" fill="#faf6ef"/>
+        </g>
+        <g transform="translate(245, 315)" opacity="0.24">
+          <circle cx="0" cy="-11" r="8" fill="#c98d24"/>
+          <circle cx="10.5" cy="-3.5" r="8" fill="#c98d24"/>
+          <circle cx="6.5" cy="8.5" r="8" fill="#c98d24"/>
+          <circle cx="-6.5" cy="8.5" r="8" fill="#c98d24"/>
+          <circle cx="-10.5" cy="-3.5" r="8" fill="#c98d24"/>
+          <circle cx="0" cy="0" r="3.6" fill="#faf6ef"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ホーム右上：ことばじてん＆おと -->
+    <div class="home-top-bar">
+      <button type="button" class="btn-dict js-open-dict" aria-label="ことばじてんを開く">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          <line x1="8" y1="6" x2="8" y2="14"/>
+        </svg>
+        ことばじてん
+        <span class="dict-badge js-dict-count">0</span>
+      </button>
+      <button type="button" class="btn-sound js-toggle-sound">🔊 おと ON</button>
+    </div>
+
+    <!-- 中央：習字タイトル「ことばみつけ」と「はじめる」ボタン -->
+    <div class="home-content">
+      <h1 class="home-title">ことばみつけ</h1>
+      <button id="btn-go-settings" type="button" class="btn-home-start">はじめる</button>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 設定画面 ==================== -->
+  <section id="screen-settings" class="screen">
+    <header class="app-header">
+      <div class="header-left">
+        <button type="button" class="btn-nav js-go-home">🏠 ホームへ</button>
+      </div>
+      <div class="header-right">
+        <button type="button" class="btn-dict js-open-dict">
+          📖 ことばじてん <span class="dict-badge js-dict-count">0</span>
+        </button>
+        <button type="button" class="btn-sound js-toggle-sound">🔊 おと ON</button>
+      </div>
+    </header>
+
+    <div class="settings-center">
+      <div class="settings-panel">
+        <div class="setting-block">
+          <div class="setting-title">ことばの数</div>
+          <div class="choice-row cols-2">
+            <button type="button" class="choice-btn selected" data-mode="2">
+              2語
+              <span class="choice-sub">せん 1本</span>
+            </button>
+            <button type="button" class="choice-btn" data-mode="3">
+              3語
+              <span class="choice-sub">せん 2本</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-title">もんだい数</div>
+          <div class="choice-row cols-3">
+            <button type="button" class="choice-btn selected" data-count="5">5もん</button>
+            <button type="button" class="choice-btn" data-count="10">10もん</button>
+            <button type="button" class="choice-btn" data-count="0">フリー</button>
+          </div>
+        </div>
+
+        <button id="btn-start-play" type="button" class="btn-start-play">スタート！</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. プレイ画面 ==================== -->
+  <section id="screen-play" class="screen">
+    <header class="app-header">
+      <div class="header-left">
+        <button type="button" class="btn-nav js-go-home">🏠 ホームへ</button>
+        <button id="btn-finish-free" type="button" class="btn-nav hidden">おわる</button>
+      </div>
+      <div class="header-progress">
+        <span id="play-progress-text" class="progress-text">1 / 5</span>
+        <div class="progress-track">
+          <div id="play-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button type="button" class="btn-dict js-open-dict">
+          📖 じてん <span class="dict-badge js-dict-count">0</span>
+        </button>
+        <button type="button" class="btn-sound js-toggle-sound">🔊 おと ON</button>
+      </div>
+    </header>
+
+    <div class="play-grid">
+      <!-- 左カラム：縦書き問題エリア -->
+      <div id="left-stage" class="left-stage">
+        <div id="vertical-board" class="vertical-board"></div>
+      </div>
+
+      <!-- 右カラム：できた言葉＆操作エリア -->
+      <div class="right-panel">
+        <div class="guide-bar">
+          <div id="guide-text" class="guide-text">あと 1か所 くぎってね</div>
+          <div id="feedback-pill" class="feedback-pill hidden"></div>
+        </div>
+
+        <div id="words-area" class="words-area"></div>
+        <div id="new-notice-bar" class="new-notice-bar hidden">✨ あたらしい ことばが じてんに のったよ！</div>
+
+        <div class="controls-area">
+          <div class="sub-actions">
+            <button id="btn-clear" type="button" class="btn-sub">↺ やりなおす</button>
+            <button id="btn-hint" type="button" class="btn-sub">💡 ヒント</button>
+          </div>
+          <button id="btn-check" type="button" class="btn-main-action" disabled>こたえあわせ</button>
+          <button id="btn-next" type="button" class="btn-main-action next hidden">つぎのもんだいへ ▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 結果画面 ==================== -->
+  <section id="screen-result" class="screen">
+    <div class="result-card">
+      <div class="result-top">
+        <svg width="64" height="64" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <path d="M40 8 C46 8, 49 14, 54 12 C60 10, 66 15, 64 22 C63 27, 70 30, 71 36 C72 42, 66 46, 68 52 C69 58, 63 64, 57 62 C52 61, 49 69, 43 70 C37 71, 33 65, 27 67 C21 68, 15 62, 17 56 C18 51, 10 48, 9 42 C8 36, 14 32, 12 26 C11 20, 17 14, 23 16 C28 17, 31 9, 37 8 Z" stroke="#c84b31" stroke-width="3.5" fill="#fdf0ed"/>
+          <path d="M40 22 C50 22, 58 30, 58 40 C58 50, 50 58, 40 58 C30 58, 22 50, 22 40 C22 30, 30 22, 40 22 Z" stroke="#c84b31" stroke-width="3" fill="none"/>
+          <text x="40" y="46" text-anchor="middle" fill="#c84b31" font-size="16" font-weight="800">よくでき</text>
+        </svg>
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:800;">おつかれさま！</h2>
+          <div id="result-score" class="result-score">5もん せいかい！</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.88rem; font-weight:800; color:var(--sumi-sub); text-align:left;">
+        今回みつけた ことば（タップすると じてんが ひらくよ）
+      </div>
+      <div id="result-found-list" class="found-list"></div>
+
+      <div class="result-actions">
+        <button id="btn-res-retry" type="button" class="btn-res-main">もういちど あそぶ</button>
+        <button type="button" class="btn-dict js-open-dict">📖 ことばじてん <span class="dict-badge js-dict-count">0</span></button>
+        <button id="btn-res-settings" type="button" class="btn-res-sub">せっていへ</button>
+        <button type="button" class="btn-res-sub js-go-home">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. 国語辞典（ことばじてん）画面 ==================== -->
+  <section id="screen-dict" class="screen ruby-hidden">
+    <header class="app-header">
+      <div class="header-left">
+        <button id="btn-dict-back" type="button" class="btn-nav">◀ もどる</button>
+        <button type="button" class="btn-nav js-go-home">🏠 ホームへ</button>
+      </div>
+      <div style="font-size:clamp(1.15rem, 2.2vw, 1.45rem); font-weight:800; color:var(--ai);">📖 ことばじてん</div>
+      <div class="header-right">
+        <button id="btn-toggle-ruby" type="button" class="btn-ruby-toggle" aria-pressed="false">ふりがな：オフ</button>
+        <button type="button" class="btn-sound js-toggle-sound">🔊 おと ON</button>
+      </div>
+    </header>
+
+    <div class="dict-book">
+      <!-- 左ページ：選択した言葉の完全縦書き詳細紙面 -->
+      <div id="dict-detail-page" class="dict-detail-page"></div>
+
+      <!-- 右ページ：進捗バー＋縦書き50音一覧＋一番右端の「つめ（爪見出し）」 -->
+      <div class="dict-index-page">
+        <div class="dict-stats-bar">
+          <span id="dict-stats-text" class="dict-stats-label">みつけた数：0 / 0</span>
+          <div class="dict-progress-track">
+            <div id="dict-progress-fill" class="dict-progress-fill"></div>
+          </div>
+        </div>
+        <div class="dict-index-body">
+          <div id="dict-v-list" class="dict-v-list"></div>
+          <div id="kana-tsume-bar" class="kana-tsume-bar" aria-label="50音つめ見出し"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * =====================================================================
+     * 1. 国語辞典マスターデータ（小学生が習う教育漢字を使用＋{漢字|ふりがな}付き）
+     * =====================================================================
+     * k: 漢字表記（{漢字|かんじ}形式。ひらがな/カタカナのみの場合は空文字）
+     * p: 品詞（{名詞|めいし} など）
+     * m: 意味（配列：複数ある場合は①②で表示）
+     * e: 例文
+     * syn: 類義語（任意）
+     * ant: 反対語（任意）
+     * idm: ことわざ・慣用句・豆知識（任意）
+     */
+    const DICT = {
+      'あき': { k:'{秋|あき}', p:'{名詞|めいし}', m:['{一年|いちねん}のうち、{夏|なつ}と{冬|ふゆ}のあいだの{季節|きせつ}。すずしくなり、もみじが{色|いろ}づく。'], e:'{秋|あき}になると、おいしいくだものがたくさんとれる。', ant:['{春|はる}'], idm:'「{天高|てんたか}く{馬肥|うまこ}ゆる{秋|あき}」…{秋|あき}は{空|そら}が{高|たか}く{晴|は}れわたり、{食|た}べものがおいしい{季節|きせつ}だということ。' },
+      'あさ': { k:'{朝|あさ}', p:'{名詞|めいし}', m:['{太陽|たいよう}がのぼって{明|あか}るくなってから、{昼前|ひるまえ}までの{時間|じかん}。'], e:'{朝|あさ}はやくおきて、{元気|げんき}にあいさつをした。', syn:['{明|あ}け{方|がた}'], ant:['{夜|よる}','{晩|ばん}'], idm:'「{早起|はやお}きは{三文|さんもん}の{徳|とく}」…{朝早|あさはや}く{起|お}きると、よいことがあるということ。' },
+      'あさがお': { k:'{朝顔|あさがお}', p:'{名詞|めいし}', m:['{夏|なつ}の{朝|あさ}に、ラッパのような{形|かたち}の{花|はな}をさかせるつる{草|くさ}。'], e:'{毎朝|まいあさ}、{朝顔|あさがお}に{水|みず}をあげて{観察|かんさつ}する。' },
+      'あまがえる': { k:'{雨蛙|あまがえる}', p:'{名詞|めいし}', m:['{緑色|みどりいろ}の{小|ちい}さなカエル。{雨|あめ}がふりそうになるとよく{鳴|な}く。'], e:'{葉|は}っぱの{上|うえ}で、{小|ちい}さなあまがえるが{休|やす}んでいた。' },
+      'アイスクリーム': { k:'', p:'{名詞|めいし}', m:['{牛乳|ぎゅうにゅう}や{生|なま}クリーム、{砂糖|さとう}などをまぜて、つめたく{氷|こお}らせたお{菓子|かし}。'], e:'{暑|あつ}い{日|ひ}に{食|た}べるアイスクリームは{最高|さいこう}だ。', syn:['アイス','ジェラート'] },
+      'いしゃ': { k:'{医者|いしゃ}', p:'{名詞|めいし}', m:['{病気|びょうき}やけがをみて、なおしてくれる{仕事|しごと}の{人|ひと}。'], e:'{熱|ねつ}が{出|で}たので、{病院|びょういん}のお{医者|いしゃ}さんにみてもらった。', syn:['{医師|いし}','ドクター'] },
+      'いす': { k:'{椅子|いす}', p:'{名詞|めいし}', m:['{人|ひと}が{腰|こし}かけてすわるための{道具|どうぐ}。'], e:'{教室|きょうしつ}のいすに、{姿勢|しせい}を{正|ただ}してすわる。', syn:['{腰掛|こしか}け','チェア'] },
+      'いぬ': { k:'{犬|いぬ}', p:'{名詞|めいし}', m:['{鼻|はな}がよくきき、{人|ひと}によくなつく{動物|どうぶつ}。ペットや{盲導犬|もうどうけん}としても{活躍|かつやく}する。'], e:'{公園|こうえん}で、{犬|いぬ}といっしょに{散歩|さんぽ}をした。', idm:'「{犬|いぬ}も{歩|ある}けば{棒|ぼう}に{当|あ}たる」…{何|なに}か{行動|こうどう}をすると、{思|おも}いがけないよいこと（または{悪|わる}いこと）に{出会|であ}うということ。' },
+      'うみ': { k:'{海|うみ}', p:'{名詞|めいし}', m:['{地球|ちきゅう}の{表面|ひょうめん}の{広|ひろ}いところをおおう、{塩水|しおみず}のたまった{場所|ばしょ}。'], e:'{夏休|なつやす}みに、{家族|かぞく}で{海|うみ}へ{泳|およ}ぎに{行|い}った。', ant:['{山|やま}','{陸|りく}'], idm:'「{海千山千|うみせんやません}」…たくさんの{経験|けいけん}をつんで、とてもかしこいこと。' },
+      'うめ': { k:'{梅|うめ}', p:'{名詞|めいし}', m:['{春|はる}のまだ{寒|さむ}いころに、{白|しろ}やピンクの{花|はな}をさかせる{木|き}。{実|み}は{梅干|うめぼ}しなどになる。'], e:'{庭|にわ}の{梅|うめ}の{花|はな}がさいて、いいにおいがする。', idm:'「{梅|うめ}に{鶯|うぐいす}」…{二|ふた}つのものがとてもよく{似合|にあ}っていること。' },
+      'うらしまたろう': { k:'{浦島太郎|うらしまたろう}', p:'{名詞|めいし}', m:['カメを{助|たす}けて{竜宮城|りゅうぐうじょう}へ{行|い}く、{日本|にほん}の{有名|ゆうめい}な{昔話|むかしばなし}の{主人公|しゅじんこう}。'], e:'{図書室|としょしつ}で{浦島太郎|うらしまたろう}の{絵本|えほん}を{読|よ}んだ。' },
+      'えび': { k:'{海老|えび}', p:'{名詞|めいし}', m:['{海|うみ}や{川|かわ}にすむ、{長|なが}いひげと{曲|ま}がった{背中|せなか}をもつ{生|い}き{物|もの}。'], e:'お{正月|しょうがつ}に、{赤|あか}いえびを{食|た}べた。', idm:'「{海老|えび}で{鯛|たい}を{釣|つ}る」…すこしの{工夫|くふう}や{元手|もとで}で、とても{大|おお}きな{利益|りえき}を{得|え}ること。' },
+      'えんぴつ': { k:'{鉛筆|えんぴつ}', p:'{名詞|めいし}', m:['{細|ほそ}い{木|き}の{中|なか}に{黒|くろ}いしんを{入|い}れた、{文字|もじ}や{絵|え}をかく{道具|どうぐ}。'], e:'{新|あたら}しいえんぴつをきれいにけずった。' },
+      'エスカレーター': { k:'', p:'{名詞|めいし}', m:['{階段|かいだん}が{自動|じどう}で{動|うご}いて、{人|ひと}を{上|うえ}や{下|した}へ{運|はこ}ぶ{機械|きかい}。'], e:'デパートでエスカレーターに{乗|の}るときは、{手|て}すりにつかまる。', syn:['{動|うご}く{階段|かいだん}'] },
+      'エレベーター': { k:'', p:'{名詞|めいし}', m:['{建物|たてもの}の{中|なか}で、{人|ひと}や{荷物|にもつ}をたてに{上|あ}げ{下|さ}げする{箱|はこ}がたの{機械|きかい}。'], e:'{五階|ごかい}までエレベーターで{上|あ}がった。' },
+      'おかあさん': { k:'お{母|かあ}さん', p:'{名詞|めいし}', m:['{自分|じぶん}をうみ、{育|そだ}ててくれる{女|おんな}の{親|おや}。'], e:'お{母|かあ}さんといっしょに{晩|ばん}ごはんをつくった。', syn:['{母|はは}','ママ'], ant:['お{父|とう}さん'] },
+      'おちゃ': { k:'お{茶|ちゃ}', p:'{名詞|めいし}', m:['{茶|ちゃ}の{葉|は}にお{湯|ゆ}をそそいでつくる{飲|の}み{物|もの}。'], e:'おやつの{時間|じかん}に、あたたかいお{茶|ちゃ}を{飲|の}んだ。', idm:'「お{茶|ちゃ}を{濁|にご}す」…その{場|ば}かぎりのごまかしをすること。' },
+      'おとうさん': { k:'お{父|とう}さん', p:'{名詞|めいし}', m:['{自分|じぶん}を{育|そだ}ててくれる{男|おとこ}の{親|おや}。'], e:'{休|やす}みの{日|ひ}に、お{父|とう}さんとキャッチボールをした。', syn:['{父|ちち}','パパ'], ant:['お{母|かあ}さん'] },
+      'おに': { k:'{鬼|おに}', p:'{名詞|めいし}', m:['①{昔話|むかしばなし}に{出|で}てくる、つのがあり{力|ちから}が{強|つよ}いこわい{生|い}き{物|もの}。','②おにごっこで、みんなを{追|お}いかける{役|やく}。'], e:'{節分|せつぶん}の{日|ひ}に、「おには{外|そと}」と{豆|まめ}をまいた。', idm:'「{鬼|おに}に{金棒|かなぼう}」…もともと{強|つよ}い{人|ひと}が、さらに{強|つよ}いぶきを{手|て}に{入|い}れること。' },
+      'おにぎり': { k:'お{握|にぎ}り', p:'{名詞|めいし}', m:['たいたごはんを、{三角|さんかく}や{丸|まる}い{形|かたち}に{手|て}でにぎった{食|た}べもの。'], e:'{遠足|えんそく}のお{弁当|べんとう}に、さけのおにぎりを{持|も}って{行|い}った。', syn:['おむすび','にぎりめし'] },
+      'おもちゃ': { k:'{玩具|おもちゃ}', p:'{名詞|めいし}', m:['{子|こ}どもが{遊|あそ}ぶための{道具|どうぐ}。'], e:'{遊|あそ}びおわったら、おもちゃを{箱|はこ}にかたづける。', syn:['{玩具|がんぐ}'] },
+      'かいだん': { k:'{階段|かいだん}', p:'{名詞|めいし}', m:['{上|うえ}の{階|かい}や{下|した}の{階|かい}へ{行|い}くために、だんだんにつくられた{道|みち}。'], e:'ろうかや{階段|かいだん}は、{走|はし}らずに{歩|ある}こう。' },
+      'かき': { k:'{柿|かき}', p:'{名詞|めいし}', m:['{秋|あき}にオレンジ{色|いろ}のあまい{実|み}をつける{木|き}、またその{実|み}。'], e:'あまくうれたかきを、{皮|かわ}をむいて{食|た}べた。', idm:'「{桃栗三年柿八年|ももくりさんねんかきはちねん}」…{何|なん}でも{一人前|いちにんまえ}になるには、それなりの{時間|じかん}がかかるということ。' },
+      'かさ': { k:'{傘|かさ}', p:'{名詞|めいし}', m:['{雨|あめ}や{強|つよ}い{日|ひ}ざしを{防|ふせ}ぐために、{頭|あたま}の{上|うえ}でひろげてさす{道具|どうぐ}。'], e:'{雨|あめ}がふってきたので、お{気|き}に{入|い}りの{青|あお}い{傘|かさ}をさした。' },
+      'かたつむり': { k:'{蝸牛|かたつむり}', p:'{名詞|めいし}', m:['うずまきのもようのからをせおった、ゆっくり{歩|ある}く{小|ちい}さな{生|い}き{物|もの}。'], e:'{雨上|あめあ}がりのあじさいの{葉|は}に、かたつむりがいた。', syn:['でんでんむし','まいまい'] },
+      'かっぱ': { k:'{河童|かっぱ}・{合羽|かっぱ}', p:'{名詞|めいし}', m:['①{川|かわ}にすむといわれる、{頭|あたま}に{皿|さら}のある{想像上|そうぞうじょう}の{生|い}き{物|もの}（{河童|かっぱ}）。','②{雨|あめ}にぬれないように{着|き}る{上着|うわぎ}（{合羽|かっぱ}）。'], e:'{雨|あめ}の{日|ひ}に、{黄色|きいろ}いかっぱを{着|き}て{学校|がっこう}へ{行|い}った。', syn:['レインコート'], idm:'「{河童|かっぱ}の{川流|かわなが}れ」…どんなに{上手|じょうず}な{人|ひと}でも、ときには{失敗|しっぱい}すること。' },
+      'かに': { k:'{蟹|かに}', p:'{名詞|めいし}', m:['かたいこうらと、{大|おお}きな{二|ふた}つのハサミをもち、{横|よこ}に{歩|ある}く{生|い}き{物|もの}。'], e:'いそべの{岩|いわ}のかげで、{小|ちい}さなかにを{見|み}つけた。' },
+      'かば': { k:'{河馬|かば}', p:'{名詞|めいし}', m:['アフリカの{水|みず}べにすむ、{大|おお}きな{口|くち}と{丸|まる}い{体|からだ}をもつ{動物|どうぶつ}。'], e:'{動物園|どうぶつえん}で、かばが{大|おお}きく{口|くち}をあけていた。' },
+      'かばん': { k:'{鞄|かばん}', p:'{名詞|めいし}', m:['{本|ほん}や{荷物|にもつ}を{入|い}れて{持|も}ち{歩|ある}くためのふくろや{入|い}れ{物|もの}。'], e:'あしたの{準備|じゅんび}をして、かばんに{入|い}れた。', syn:['バッグ','ランドセル'] },
+      'かぶとむし': { k:'{兜虫|かぶとむし}', p:'{名詞|めいし}', m:['{頭|あたま}に{大|おお}きなつのをもつ、{夏|なつ}に{木|き}のしるをすう{大|おお}きな{昆虫|こんちゅう}。'], e:'{早朝|そうちょう}の{林|はやし}で、りっぱなかぶとむしを{見|み}つけた。' },
+      'かめ': { k:'{亀|かめ}', p:'{名詞|めいし}', m:['{背中|せなか}にかたいこうらをもち、{水|みず}の{中|なか}や{地面|じめん}でくらす{動物|どうぶつ}。'], e:'{池|いけ}の{岩|いわ}の{上|うえ}で、かめがひなたぼっこをしていた。', idm:'「{鶴|つる}は{千年|せんねん}、{亀|かめ}は{万年|まんねん}」…とても{長生|ながい}きで、おめでたいことのたとえ。' },
+      'かめら': { k:'カメラ', p:'{名詞|めいし}', m:['{景色|けしき}や{人|ひと}の{姿|すがた}を{写真|しゃしん}にとる{機械|きかい}。'], e:'{旅行|りょこう}の{思|おも}い{出|で}をカメラでとった。', syn:['{写真機|しゃしんき}'] },
+      'かわ': { k:'{川|かわ}', p:'{名詞|めいし}', m:['{山|やま}から{海|うみ}へむかって、{水|みず}が{流|なが}れていくすじ。'], e:'きれいな{川|かわ}で、{小|ちい}さな{魚|さかな}が{泳|およ}いでいた。' },
+      'カー': { k:'', p:'{名詞|めいし}', m:['{英語|えいご}で「{自動車|じどうしゃ}（{車|くるま}）」のこと。パトカーやスポーツカーなどにも{使|つか}われる。'], e:'かっこいいスポーツカーが{走|はし}って{行|い}った。', syn:['{車|くるま}','{自動車|じどうしゃ}'] },
+      'カメラ': { k:'', p:'{名詞|めいし}', m:['{景色|けしき}や{人|ひと}の{姿|すがた}を{写真|しゃしん}や{動画|どうが}にとるための{機械|きかい}。'], e:'カメラをかまえて、にっこり{笑|わら}った{友|とも}だちをとった。', syn:['{写真機|しゃしんき}'] },
+      'がっこう': { k:'{学校|がっこう}', p:'{名詞|めいし}', m:['{先生|せんせい}から{勉強|べんきょう}や{運動|うんどう}を{教|おそ}わり、{友|とも}だちとすごす{場所|ばしょ}。'], e:'{毎日|まいにち}{元気|げんき}に{学校|がっこう}へ{通|かよ}っている。' },
+      'きって': { k:'{切手|きって}', p:'{名詞|めいし}', m:['{手紙|てがみ}を{送|おく}る{料金|りょうきん}をはらったしるしとして、ふうとうにはる{小|ちい}さな{紙|かみ}。'], e:'おばあちゃんへの{手紙|てがみ}に、かわいい{花|はな}の{切手|きって}をはった。' },
+      'きゅうきゅうしゃ': { k:'{救急車|きゅうきゅうしゃ}', p:'{名詞|めいし}', m:['{急|きゅう}な{病気|びょうき}やけがをした{人|ひと}を、{急|いそ}いで{病院|びょういん}へ{運|はこ}ぶ{車|くるま}。'], e:'サイレンをならして、{救急車|きゅうきゅうしゃ}が{通|とお}りすぎた。' },
+      'きゅうり': { k:'{胡瓜|きゅうり}', p:'{名詞|めいし}', m:['{緑色|みどりいろ}で{細長|ほそなが}い、シャキシャキした{夏野菜|なつやさい}。'], e:'つめたく{冷|ひ}やしたきゅうりをサラダにして{食|た}べた。' },
+      'きゃべつ': { k:'キャベツ', p:'{名詞|めいし}', m:['うすい{葉|は}が{何枚|なんまい}も{丸|まる}く{重|かさ}なった{野菜|やさい}。'], e:'しゃきしゃきのきゃべつを{千切|せんぎ}りにした。' },
+      'きょうしつ': { k:'{教室|きょうしつ}', p:'{名詞|めいし}', m:['{学校|がっこう}で、クラスのみんなが{授業|じゅぎょう}を{受|う}ける{部屋|へや}。'], e:'チャイムがなる{前|まえ}に、{教室|きょうしつ}の{席|せき}についた。' },
+      'きんぎょ': { k:'{金魚|きんぎょ}', p:'{名詞|めいし}', m:['{赤|あか}や{白|しろ}の{美|うつく}しい{色|いろ}をした、すいそうで{飼|か}う{小|ちい}さな{魚|さかな}。'], e:'{夏祭|なつまつ}りで、{金魚|きんぎょ}すくいに{挑戦|ちょうせん}した。' },
+      'ギター': { k:'', p:'{名詞|めいし}', m:['{六本|ろっぽん}のげんを{指|ゆび}やピックではじいて{音|おと}を{出|だ}す{楽器|がっき}。'], e:'お{兄|にい}ちゃんがギターで{楽|たの}しい{曲|きょく}をひいてくれた。' },
+      'ぎゅうにゅう': { k:'{牛乳|ぎゅうにゅう}', p:'{名詞|めいし}', m:['{牛|うし}からしぼった、カルシウムたっぷりの{白|しろ}い{飲|の}み{物|もの}。'], e:'{給食|きゅうしょく}の{時間|じかん}に、つめたい{牛乳|ぎゅうにゅう}を{飲|の}んだ。', syn:['ミルク'] },
+      'くさ': { k:'{草|くさ}', p:'{名詞|めいし}', m:['{地面|じめん}から{生|は}える、やわらかいくきをもつ{植物|しょくぶつ}。'], e:'{広場|ひろば}の{草|くさ}の{上|うえ}で、みんなでねころんだ。', ant:['{木|き}'] },
+      'くつ': { k:'{靴|くつ}', p:'{名詞|めいし}', m:['{外|そと}を{歩|ある}くときに、{足|あし}を{守|まも}るためにはくもの。'], e:'げんかんで、くつをきれいにそろえてぬいだ。', syn:['シューズ','はきもの'] },
+      'くわがたむし': { k:'{鍬形虫|くわがたむし}', p:'{名詞|めいし}', m:['{頭|あたま}に{大|おお}きなハサミのようなあごをもつ、{夏|なつ}に{活動|かつどう}する{昆虫|こんちゅう}。'], e:'{木|き}のうろに、{黒|くろ}いくわがたむしがかくれていた。' },
+      'クッキー': { k:'', p:'{名詞|めいし}', m:['{小麦粉|こむぎこ}やバター、{砂糖|さとう}をまぜてサクサクに{焼|や}いたお{菓子|かし}。'], e:'チョコチップ{入|い}りのクッキーを{手作|てづく}りした。', syn:['ビスケット'] },
+      'けしごむ': { k:'{消|け}しゴム', p:'{名詞|めいし}', m:['えんぴつでかいた{文字|もじ}や{線|せん}をこすって{消|け}すための{文房具|ぶんぼうぐ}。'], e:'まちがえた{字|じ}を、{消|け}しゴムでていねいに{消|け}した。' },
+      'けーき': { k:'ケーキ', p:'{名詞|めいし}', m:['スポンジにクリームやくだものを{飾|かざ}った、あまいお{菓子|かし}。'], e:'{誕生日|たんじょうび}に、いちごのけーきでお{祝|いわ}いした。' },
+      'ケーキ': { k:'', p:'{名詞|めいし}', m:['スポンジやタルトにクリームやくだものをのせた、あまい{洋菓子|ようがし}。'], e:'ろうそくを{立|た}てたケーキをみんなで{分|わ}けた。' },
+      'こあら': { k:'コアラ', p:'{名詞|めいし}', m:['オーストラリアの{木|き}の{上|うえ}でくらし、ユーカリの{葉|は}を{食|た}べる{動物|どうぶつ}。'], e:'こあらが{木|き}の{枝|えだ}にぎゅっとしがみついてねていた。' },
+      'こっぷ': { k:'コップ', p:'{名詞|めいし}', m:['{水|みず}やジュースなどを{入|い}れて{飲|の}むための、とってのない{入|い}れ{物|もの}。'], e:'こっぷに{水|みず}を{入|い}れて、のどをうるおした。', syn:['グラス','カップ'] },
+      'こま': { k:'{独楽|こま}', p:'{名詞|めいし}', m:['しんを{中心|ちゅうしん}にくるくる{回|まわ}して{遊|あそ}ぶ、{日本|にほん}の{伝統的|でんとうてき}なおもちゃ。'], e:'ひもを{巻|ま}いて、こまを{上手|じょうず}に{回|まわ}した。' },
+      'ごりら': { k:'ゴリラ', p:'{名詞|めいし}', m:['アフリカの{森|もり}にすむ、{体|からだ}が{大|おお}きく{力|ちから}の{強|つよ}い、やさしい{性格|せいかく}の{動物|どうぶつ}。'], e:'ごりらが{胸|むね}をたたいてあいさつしていた。' },
+      'ゴール': { k:'', p:'{名詞|めいし}', m:['①かけっこやサッカーなどで、めざす{最後|さいご}の{点|てん}やわく。','②{目標|もくひょう}を{達成|たっせい}すること。'], e:'{最後|さいご}まであきらめずに{走|はし}って、ゴールした。', ant:['スタート'] },
+      'さくら': { k:'{桜|さくら}', p:'{名詞|めいし}', m:['{春|はる}にうすいピンク{色|いろ}の{花|はな}をいっぱいにさかせる、{日本|にほん}を{代表|だいひょう}する{木|き}。'], e:'{入学式|にゅうがくしき}の{日|ひ}に、{桜|さくら}が{満開|まんかい}になった。' },
+      'さらだ': { k:'サラダ', p:'{名詞|めいし}', m:['{生野菜|なまやさい}やゆでた{野菜|やさい}に、ドレッシングをかけて{食|た}べる{料理|りょうり}。'], e:'いろどりのよいさらだをモリモリ{食|た}べた。' },
+      'サッカー': { k:'', p:'{名詞|めいし}', m:['{手|て}を{使|つか}わず、{足|あし}や{頭|あたま}でボールをけって{相手|あいて}のゴールに{入|い}れるスポーツ。'], e:'{放課後|ほうかご}に、{校庭|こうてい}でサッカーの{練習|れんしゅう}をした。', syn:['フットボール'] },
+      'しゃしん': { k:'{写真|しゃしん}', p:'{名詞|めいし}', m:['カメラで{人|ひと}や{景色|けしき}を{写|うつ}しとったもの。'], e:'{遠足|えんそく}の{思|おも}い{出|で}に、クラスみんなで{写真|しゃしん}をとった。' },
+      'しょうぼうしゃ': { k:'{消防車|しょうぼうしゃ}', p:'{名詞|めいし}', m:['{火事|かじ}を{消|け}すために、{水|みず}やはしごをつんでかけつける{赤|あか}い{車|くるま}。'], e:'サイレンをならす{消防車|しょうぼうしゃ}に{道|みち}をゆずった。' },
+      'しろくま': { k:'{白熊|しろくま}', p:'{名詞|めいし}', m:['{北極|ほっきょく}の{寒|さむ}い{海|うみ}や{氷|こおり}の{上|うえ}でくらす、{白|しろ}い{毛|け}の{大|おお}きなクマ。'], e:'しろくまがプールへざぶんととびこんだ。', syn:['ホッキョクグマ'] },
+      'しんかんせん': { k:'{新幹線|しんかんせん}', p:'{名詞|めいし}', m:['とても{速|はや}いスピードで、{遠|とお}い{町|まち}どうしを{結|むす}ぶ{特別|とくべつ}な{電車|でんしゃ}。'], e:'{新幹線|しんかんせん}に{乗|の}って、おじいちゃんの{家|いえ}へ{行|い}った。' },
+      'しんぶん': { k:'{新聞|しんぶん}', p:'{名詞|めいし}', m:['{毎日|まいにち}のニュースやできごとを、{紙|かみ}に{印刷|いんさつ}して{届|とど}けるもの。'], e:'{朝|あさ}、ポストに{届|とど}いた{新聞|しんぶん}を{取|と}りに{行|い}った。' },
+      'じょうぎ': { k:'{定規|じょうぎ}', p:'{名詞|めいし}', m:['まっすぐな{線|せん}をひいたり、{長|なが}さをはかったりする{文房具|ぶんぼうぐ}。'], e:'{算数|さんすう}のノートに、{定規|じょうぎ}でまっすぐ{線|せん}をひいた。', syn:['ものさし'] },
+      'じてんしゃ': { k:'{自転車|じてんしゃ}', p:'{名詞|めいし}', m:['ペダルを{足|あし}でこいで、{二|ふた}つのタイヤで{走|はし}るのりもの。'], e:'ヘルメットをかぶって、{自転車|じてんしゃ}で{出|で}かけた。' },
+      'ジャム': { k:'', p:'{名詞|めいし}', m:['いちごやリンゴなどのくだものを、{砂糖|さとう}といっしょに{煮|に}てあまくしたもの。'], e:'{焼|や}きたてのパンに、いちごジャムをぬって{食|た}べた。' },
+      'ジュース': { k:'', p:'{名詞|めいし}', m:['くだものや{野菜|やさい}をしぼってつくった{飲|の}み{物|もの}。'], e:'つめたいオレンジジュースをごくごく{飲|の}んだ。' },
+      'すいか': { k:'{西瓜|すいか}', p:'{名詞|めいし}', m:['{緑色|みどりいろ}のしまもようの{皮|かわ}の{中|なか}に、{赤|あか}くてみずみずしい{実|み}がある{夏|なつ}のくだもの。'], e:'{海|うみ}べでみんなですいかわりをして{楽|たの}しんだ。' },
+      'すーぷ': { k:'スープ', p:'{名詞|めいし}', m:['{野菜|やさい}やお{肉|にく}を{煮|に}こんでつくる、あたたかいしるもの{料理|りょうり}。'], e:'{寒|さむ}い{朝|あさ}に、あたたかいコーンすーぷを{飲|の}んだ。', syn:['しるもの','ポタージュ'] },
+      'スキー': { k:'', p:'{名詞|めいし}', m:['{細長|ほそなが}い{板|いた}を{足|あし}につけて、{雪|ゆき}の{山|やま}をすべりおりるスポーツ。'], e:'{冬休|ふゆやす}みに、{雪山|ゆきやま}でスキーに{挑戦|ちょうせん}した。' },
+      'スケート': { k:'', p:'{名詞|めいし}', m:['{刃|は}のついたくつをはいて、{氷|こおり}の{上|うえ}をすべるスポーツ。'], e:'スケートリンクで、ころばないようにすべった。' },
+      'スパゲッティ': { k:'', p:'{名詞|めいし}', m:['イタリア{生|う}まれの、{細長|ほそなが}くてつるつるしためん{料理|りょうり}。'], e:'ミートソースのスパゲッティをフォークで{巻|ま}いて{食|た}べた。', syn:['パスタ'] },
+      'スマホ': { k:'', p:'{名詞|めいし}', m:['{電話|でんわ}やインターネット、カメラなどが{使|つか}える{小|ちい}さなコンピューター。「スマートフォン」の{略|りゃく}。'], e:'お{父|とう}さんのスマホで、{天気予報|てんきよほう}を{調|しら}べた。', syn:['スマートフォン','{携帯電話|けいたいでんわ}'] },
+      'せみ': { k:'{蝉|せみ}', p:'{名詞|めいし}', m:['{夏|なつ}の{暑|あつ}い{日|ひ}に、{木|き}にとまって{大|おお}きな{声|こえ}で{鳴|な}く{昆虫|こんちゅう}。'], e:'{夏休|なつやす}みになると、{朝|あさ}からせみの{鳴|な}き{声|ごえ}がきこえてくる。' },
+      'ゼリー': { k:'', p:'{名詞|めいし}', m:['{果汁|かじゅう}などをぷるぷるに{固|かた}めた、つめたくなめらかなお{菓子|かし}。'], e:'ぶどう{味|あじ}のゼリーをスプーンですくって{食|た}べた。' },
+      'ぞう': { k:'{象|ぞう}', p:'{名詞|めいし}', m:['{長|なが}い{鼻|はな}と{大|おお}きな{耳|みみ}をもつ、{陸|りく}の{上|うえ}でいちばん{大|おお}きな{動物|どうぶつ}。'], e:'{象|ぞう}が{長|なが}い{鼻|はな}で、りんごを{上手|じょうず}につかんだ。' },
+      'たいいくかん': { k:'{体育館|たいいくかん}', p:'{名詞|めいし}', m:['{学校|がっこう}などで、{体育|たいいく}の{授業|じゅぎょう}やスポーツ、{集会|しゅうかい}をする{大|おお}きな{建物|たてもの}。'], e:'{雨|あめ}の{日|ひ}は、{体育館|たいいくかん}でドッジボールをする。' },
+      'たいこ': { k:'{太鼓|たいこ}', p:'{名詞|めいし}', m:['どうに{皮|かわ}をはって、ばちでたたいて{音|おと}を{出|だ}す{楽器|がっき}。'], e:'お{祭|まつ}りで、ドンと{大|おお}きな{太鼓|たいこ}の{音|おと}がひびいた。' },
+      'たこ': { k:'{蛸|たこ}', p:'{名詞|めいし}', m:['{丸|まる}い{頭|あたま}と{八本|はっぽん}の{足|あし}をもつ{海|うみ}の{生|い}き{物|もの}。あぶないと{炭|すみ}を{出|だ}してにげる。'], e:'たこやきの{中|なか}に、ぷりぷりのたこが{入|はい}っていた。' },
+      'たまごやき': { k:'{卵焼|たまごや}き', p:'{名詞|めいし}', m:['といた{卵|たまご}に{味|あじ}をつけて、フライパンで{巻|ま}きながら{焼|や}いたおかず。'], e:'お{弁当|べんとう}の{黄色|きいろ}い{卵焼|たまごや}きが{大好|だいす}きだ。' },
+      'たんぽぽ': { k:'{蒲公英|たんぽぽ}', p:'{名詞|めいし}', m:['{春|はる}に{黄色|きいろ}い{花|はな}をさかせ、あとで{白|しろ}いわたげになる{草|くさ}。'], e:'{道|みち}ばたにさいたたんぽぽのわたげを、ふうっとふいた。' },
+      'タクシー': { k:'', p:'{名詞|めいし}', m:['お{金|かね}をはらって、{行|い}きたい{場所|ばしょ}までのせて{行|い}ってもらう{車|くるま}。'], e:'{荷物|にもつ}が{多|おお}かったので、{駅|えき}からタクシーに{乗|の}った。' },
+      'ちゅうしゃ': { k:'{注射|ちゅうしゃ}', p:'{名詞|めいし}', m:['{病気|びょうき}を{防|ふせ}いだりなおしたりするために、{細|ほそ}い{針|はり}で{薬|くすり}を{体|からだ}に{入|い}れること。'], e:'すこしどきどきしたけれど、{注射|ちゅうしゃ}をがんばった。' },
+      'ちょうちょ': { k:'{蝶々|ちょうちょ}', p:'{名詞|めいし}', m:['きれいな{羽|はね}をひらひらさせて、{花|はな}のあまいみつをすう{昆虫|こんちゅう}。'], e:'{菜|な}の{花畑|はなばたけ}を、{黄色|きいろ}いちょうちょが{飛|と}んでいる。', syn:['ちょう'] },
+      'チョコ': { k:'', p:'{名詞|めいし}', m:['カカオ{豆|まめ}からつくる、あまくておいしいお{菓子|かし}。「チョコレート」の{略|りゃく}。'], e:'バレンタインに、{手作|てづく}りのチョコをもらった。', syn:['チョコレート'] },
+      'チョコレート': { k:'', p:'{名詞|めいし}', m:['カカオ{豆|まめ}に{砂糖|さとう}やミルクをまぜてつくる、あまいお{菓子|かし}。'], e:'あまいチョコレートをひとかけら{食|た}べた。', syn:['チョコ'] },
+      'つき': { k:'{月|つき}', p:'{名詞|めいし}', m:['{地球|ちきゅう}のまわりを{回|まわ}っていて、{夜空|よぞら}に{光|ひか}って{見|み}える{星|ほし}。{毎日|まいにち}すこしずつ{形|かたち}が{変|か}わる。'], e:'{十五夜|じゅうごや}の{夜|よる}に、まんまるな{月|つき}を{見上|みあ}げた。', ant:['{太陽|たいよう}'] },
+      'テニス': { k:'', p:'{名詞|めいし}', m:['ネットをはさんで、ラケットでボールを{打|う}ち{合|あ}うスポーツ。'], e:'{広|ひろ}いコートで、{友|とも}だちとテニスの{試合|しあい}をした。' },
+      'テレビ': { k:'', p:'{名詞|めいし}', m:['ニュースやアニメなどの{映像|えいぞう}と{音|おと}を{映|うつ}しだす{機械|きかい}。'], e:'{夕方|ゆうがた}に、{家族|かぞく}みんなでテレビのニュースを{見|み}た。' },
+      'とけい': { k:'{時計|とけい}', p:'{名詞|めいし}', m:['いま{何時何分|なんじなんぷん}かをおしえてくれる{道具|どうぐ}。'], e:'{時計|とけい}を{見|み}て、お{出|で}かけの{時間|じかん}をたしかめた。', syn:['ウォッチ','クロック'] },
+      'としょかん': { k:'{図書館|としょかん}', p:'{名詞|めいし}', m:['たくさんの{本|ほん}がならんでいて、だれでも{読|よ}んだり{借|か}りたりできる{建物|たてもの}。'], e:'{休|やす}みの{日|ひ}に、{図書館|としょかん}で{本|ほん}を{五冊|ごさつ}{借|か}りた。' },
+      'とら': { k:'{虎|とら}', p:'{名詞|めいし}', m:['{黄色|きいろ}い{毛|け}に{黒|くろ}のしまもようがある、{力|ちから}の{強|つよ}いネコ{科|か}の{動物|どうぶつ}。'], e:'{動物園|どうぶつえん}で、とらがゆうゆうと{歩|ある}いていた。', idm:'「{虎|とら}の{威|い}を{借|か}る{狐|きつね}」…{強|つよ}い{人|ひと}の{力|ちから}を{借|か}りて、いばること。' },
+      'とり': { k:'{鳥|とり}', p:'{名詞|めいし}', m:['つばさがあって{空|そら}を{飛|と}ぶことができ、くちばしと{羽|はね}をもつ{生|い}き{物|もの}。'], e:'{朝|あさ}、{窓|まど}の{外|そと}で{小|ちい}さな{鳥|とり}が{鳴|な}いていた。', idm:'「{一石二鳥|いっせきにちょう}」…{一|ひと}つの{行動|こうどう}で、{二|ふた}つのよい{結果|けっか}を{得|え}ること。' },
+      'とんぼ': { k:'{蜻蛉|とんぼ}', p:'{名詞|めいし}', m:['{細長|ほそなが}い{体|からだ}に{四枚|よんまい}のすきとおった{羽|はね}をもち、{秋|あき}によく{見|み}かける{昆虫|こんちゅう}。'], e:'{夕焼|ゆうや}けの{空|そら}を、{赤|あか}とんぼがすいすい{飛|と}んでいる。' },
+      'とまと': { k:'トマト', p:'{名詞|めいし}', m:['{赤|あか}くて{丸|まる}い、すこしすっぱくてみずみずしい{夏野菜|なつやさい}。'], e:'{畑|はたけ}でとれたてのとまとを{丸|まる}かじりした。' },
+      'トマト': { k:'', p:'{名詞|めいし}', m:['{赤|あか}くて{丸|まる}い、{栄養|えいよう}たっぷりの{夏野菜|なつやさい}。サラダやスープにも{使|つか}われる。'], e:'ミニトマトをお{弁当|べんとう}のいろどりに{入|い}れた。' },
+      'ドーナツ': { k:'', p:'{名詞|めいし}', m:['まんなかに{穴|あな}のあいた、わっかの{形|かたち}のあまいあげがし。'], e:'おやつに、ふわふわのドーナツを{食|た}べた。' },
+      'ドラム': { k:'', p:'{名詞|めいし}', m:['スティックでたたいてリズムをきざむ、{洋楽器|ようがっき}の{太鼓|たいこ}。'], e:'バンドの{演奏|えんそう}で、ドラムの{音|おと}が{力|ちから}づよくひびいた。', syn:['{太鼓|たいこ}'] },
+      'ながぐつ': { k:'{長靴|ながぐつ}', p:'{名詞|めいし}', m:['{雨|あめ}や{雪|ゆき}がくつの{中|なか}に{入|はい}らないように、ひざの{下|した}まで{長|なが}さがあるゴムのくつ。'], e:'{水|みず}たまりを{歩|ある}くとき、{長|なが}ぐつをはいていて{安心|あんしん}だった。', syn:['レインブーツ'] },
+      'なし': { k:'{梨|なし}', p:'{名詞|めいし}', m:['{秋|あき}にとれる、みずみずしくてシャリシャリしたあまいくだもの。'], e:'よく{冷|ひ}やした{梨|なし}を、{家族|かぞく}みんなで{食|た}べた。' },
+      'なす': { k:'{茄子|なす}', p:'{名詞|めいし}', m:['つやつやしたむらさき{色|いろ}の{皮|かわ}をもつ{夏野菜|なつやさい}。'], e:'{畑|はたけ}で{大|おお}きく{育|そだ}ったなすを、みそしるに{入|い}れた。' },
+      'なつ': { k:'{夏|なつ}', p:'{名詞|めいし}', m:['{一年|いちねん}のうち、{春|はる}と{秋|あき}のあいだのもっとも{暑|あつ}い{季節|きせつ}。'], e:'{夏|なつ}は、{海|うみ}やプール、お{祭|まつ}りなど{楽|たの}しいことがいっぱいだ。', ant:['{冬|ふゆ}'] },
+      'にんぎょう': { k:'{人形|にんぎょう}', p:'{名詞|めいし}', m:['{人|ひと}の{姿|すがた}をまねてつくられたおもちゃや{飾|かざ}り。'], e:'ひなまつりに、きれいなおひなさまの{人形|にんぎょう}を{飾|かざ}った。', syn:['ドール'] },
+      'にんじん': { k:'{人参|にんじん}', p:'{名詞|めいし}', m:['あざやかなオレンジ{色|いろ}で、{土|つち}の{中|なか}で{育|そだ}つ{細長|ほそなが}い{野菜|やさい}。'], e:'カレーの{中|なか}に、あまいにんじんがたくさん{入|はい}っていた。' },
+      'ねこ': { k:'{猫|ねこ}', p:'{名詞|めいし}', m:['やわらかい{毛|け}と{長|なが}いしっぽをもち、{人|ひと}によくなつく{動物|どうぶつ}。'], e:'ひなたでねこがまるくなって{気持|きも}ちよさそうにねている。', idm:'「{猫|ねこ}の{手|て}も{借|か}りたい」…とてもいそがしくて、だれでもいいから{手伝|てつだ}ってほしいこと。' },
+      'ねっこ': { k:'{根|ね}っこ', p:'{名詞|めいし}', m:['{植物|しょくぶつ}が{土|つち}の{中|なか}で{水|みず}をすい{上|あ}げたり、{体|からだ}を{支|ささ}えたりする{部分|ぶぶん}。'], e:'{大|おお}きな{木|き}の{根|ね}っこが、{土|つち}の{奥|おく}までしっかりのびている。', syn:['{根|ね}'] },
+      'はがき': { k:'{葉書|はがき}', p:'{名詞|めいし}', m:['ふうとうに{入|い}れず、そのままポストへ{出|だ}して{届|とど}けられる{四角|しかく}いカード。'], e:'お{正月|しょうがつ}に、{友|とも}だちへ{年賀状|ねんがじょう}のはがきを{書|か}いた。' },
+      'はち': { k:'{蜂|はち}', p:'{名詞|めいし}', m:['{花|はな}のあまいみつを{集|あつ}めたり、おしりに{針|はり}をもったりしている{昆虫|こんちゅう}。'], e:'ミツバチが{花|はな}から{花|はな}へ{飛|と}びまわっていた。' },
+      'はっぱ': { k:'{葉|は}っぱ', p:'{名詞|めいし}', m:['{木|き}や{草|くさ}の{枝|えだ}やくきにつく、おもに{緑色|みどりいろ}のひらたい{部分|ぶぶん}。'], e:'{秋|あき}になると、{木|き}の{葉|は}っぱが{赤|あか}や{黄色|きいろ}に{変|か}わる。', syn:['{葉|は}'] },
+      'はな': { k:'{花|はな}', p:'{名詞|めいし}', m:['{植物|しょくぶつ}のくきや{枝|えだ}の{先|さき}にさく、{色|いろ}あざやかで{美|うつく}しい{部分|ぶぶん}。'], e:'{花壇|かだん}に{色|いろ}とりどりの{花|はな}がさいている。', idm:'「{花|はな}より{団子|だんご}」…{見|み}た{目|め}のかっこよさや{美|うつく}しさより、{実際|じっさい}に{役|やく}に{立|た}つ{食|た}べものなどを{選|えら}ぶこと。' },
+      'はなび': { k:'{花火|はなび}', p:'{名詞|めいし}', m:['{火|ひ}をつけると、{夜空|よぞら}や{手|て}もとできれいな{光|ひかり}や{音|おと}を{出|だ}すもの。'], e:'{夏祭|なつまつ}りの{夜|よる}、{大|おお}きなうちあげ{花火|はなび}が{空|そら}にひらいた。' },
+      'はる': { k:'{春|はる}', p:'{名詞|めいし}', m:['{一年|いちねん}のうち、{冬|ふゆ}と{夏|なつ}のあいだのあたたかい{季節|きせつ}。{花|はな}がたくさんさく。'], e:'{春|はる}になって、{新|あたら}しい{学年|がくねん}がはじまった。', ant:['{秋|あき}'] },
+      'ハム': { k:'', p:'{名詞|めいし}', m:['ぶた{肉|にく}に{塩|しお}などで{味|あじ}をつけて、うすく{切|き}って{食|た}べる{食|た}べもの。'], e:'ハムとレタスをはさんだサンドイッチをつくった。' },
+      'ハンバーガー': { k:'', p:'{名詞|めいし}', m:['{丸|まる}いパンのあいだに、ハンバーグや{野菜|やさい}をはさんだ{食|た}べもの。'], e:'{大|おお}きな{口|くち}をあけて、ハンバーガーにかぶりついた。' },
+      'ばす': { k:'バス', p:'{名詞|めいし}', m:['たくさんの{人|ひと}がいっしょに{乗|の}って、きまった{道|みち}を{走|はし}る{大|おお}きな{車|くるま}。'], e:'ばすに{乗|の}って、{動物園|どうぶつえん}へ{出|で}かけた。' },
+      'ばった': { k:'{飛蝗|ばった}', p:'{名詞|めいし}', m:['うしろ{足|あし}がとても{強|つよ}く、{草原|くさはら}をぴょんと{高|たか}くはねる{昆虫|こんちゅう}。'], e:'{草|くさ}むらを{歩|ある}くと、{大|おお}きなばったがとびだした。' },
+      'ばなな': { k:'バナナ', p:'{名詞|めいし}', m:['{黄色|きいろ}い{皮|かわ}をむいて{食|た}べる、あまくてやわらかい{南国|なんごく}のくだもの。'], e:'{朝|あさ}ごはんに、ばななとヨーグルトを{食|た}べた。' },
+      'バス': { k:'', p:'{名詞|めいし}', m:['たくさんの{人|ひと}をのせて、きまったルートを{走|はし}る{大型|おおがた}の{自動車|じどうしゃ}。'], e:'{停留所|ていりゅうじょ}でバスが{来|く}るのを{待|ま}った。' },
+      'ぱとかー': { k:'パトカー', p:'{名詞|めいし}', m:['{警察官|けいさつかん}が{町|まち}の{安全|あんぜん}を{守|まも}るために{乗|の}る、{白|しろ}と{黒|くろ}の{車|くるま}。'], e:'ぱとかーが{町|まち}の{中|なか}をパトロールしている。' },
+      'ぱん': { k:'パン', p:'{名詞|めいし}', m:['{小麦粉|こむぎこ}に{水|みず}やイーストをまぜて、ふっくら{焼|や}いた{食|た}べもの。'], e:'{朝|あさ}、{焼|や}き{立|た}てのぱんのいいにおいがした。' },
+      'ぱんだ': { k:'パンダ', p:'{名詞|めいし}', m:['{白|しろ}と{黒|くろ}のもようが{特徴|とくちょう}で、ささの{葉|は}が{大好物|だいこうぶつ}なクマのなかま。'], e:'ぱんだがささの{葉|は}をむしゃむしゃ{食|た}べていた。' },
+      'パン': { k:'', p:'{名詞|めいし}', m:['{小麦粉|こむぎこ}をこねてふくらませ、オーブンなどで{焼|や}いた{食|た}べもの。'], e:'{食|しょく}パンにバターをぬってトーストにした。' },
+      'ひこうき': { k:'{飛行機|ひこうき}', p:'{名詞|めいし}', m:['{大|おお}きなつばさをもち、{人|ひと}や{荷物|にもつ}をのせて{空|そら}を{高|たか}く{飛|と}ぶのりもの。'], e:'{青|あお}い{空|そら}を、{白|しろ}い{飛行機|ひこうき}が{雲|くも}をひいて{飛|と}んで{行|い}った。' },
+      'ひまわり': { k:'{向日葵|ひまわり}', p:'{名詞|めいし}', m:['{太陽|たいよう}のように{大|おお}きな{黄色|きいろ}い{花|はな}をさかせる、{夏|なつ}を{代表|だいひょう}する{植物|しょくぶつ}。'], e:'{背|せ}の{高|たか}いくらい{大|おお}きなひまわりが{元気|げんき}にさいた。' },
+      'ひる': { k:'{昼|ひる}', p:'{名詞|めいし}', m:['{太陽|たいよう}が{高|たか}くのぼっている、{明|あか}るい{時間|じかん}。とくに{正午|しょうご}ごろ。'], e:'{昼休|ひるやす}みに、みんなで{校庭|こうてい}へ{出|で}て{遊|あそ}んだ。', ant:['{夜|よる}'] },
+      'びじゅつかん': { k:'{美術館|びじゅつかん}', p:'{名詞|めいし}', m:['{有名|ゆうめい}な{絵|え}やちょうこくなどの{芸術作品|げいじゅつさくひん}を{飾|かざ}って、{見|み}ることができる{建物|たてもの}。'], e:'{美術館|びじゅつかん}で、きれいな{絵|え}をじっくり{見|み}た。' },
+      'びん': { k:'{瓶|びん}', p:'{名詞|めいし}', m:['ガラスなどでつくられた、{口|くち}のせまい{入|い}れ{物|もの}。'], e:'{飲|の}みおわったびんは、きれいに{洗|あら}ってリサイクルする。', syn:['ボトル'] },
+      'ピアノ': { k:'', p:'{名詞|めいし}', m:['{白|しろ}と{黒|くろ}のけんばんを{指|ゆび}でひいて、{美|うつく}しい{音|おと}を{出|だ}す{大|おお}きな{木|き}の{楽器|がっき}。'], e:'{音楽室|おんがくしつ}から、ピアノのやさしい{音色|ねいろ}がきこえてきた。' },
+      'ふね': { k:'{船|ふね}', p:'{名詞|めいし}', m:['{人|ひと}や{荷物|にもつ}をのせて、{海|うみ}や{川|かわ}の{水|みず}の{上|うえ}を{進|すす}むのりもの。'], e:'{港|みなと}から、{大|おお}きな{船|ふね}が{海|うみ}へ{出発|しゅっぱつ}した。' },
+      'ぶどう': { k:'{葡萄|ぶどう}', p:'{名詞|めいし}', m:['むらさき{色|いろ}や{黄緑色|きみどりいろ}の{丸|まる}い{実|み}が、ふさになってみのるくだもの。'], e:'あまくてみずみずしいぶどうを{一粒|ひとつぶ}ずつ{食|た}べた。' },
+      'ぶんどき': { k:'{分度器|ぶんどき}', p:'{名詞|めいし}', m:['{角|かく}の{大|おお}きさ（{角度|かくど}）をはかるための、{半円|はんえん}の{形|かたち}の{文房具|ぶんぼうぐ}。'], e:'{算数|さんすう}の{授業|じゅぎょう}で、{分度器|ぶんどき}を{使|つか}って{角度|かくど}をはかった。' },
+      'ぷりん': { k:'プリン', p:'{名詞|めいし}', m:['{卵|たまご}と{牛乳|ぎゅうにゅう}、{砂糖|さとう}をまぜてむした、ぷるぷるしたあまいお{菓子|かし}。'], e:'カラメルソースのかかったぷりんを{食|た}べた。' },
+      'プール': { k:'', p:'{名詞|めいし}', m:['{水泳|すいえい}の{練習|れんしゅう}や{水遊|みずあそ}びをするために、{水|みず}をためた{場所|ばしょ}。'], e:'{夏|なつ}になると、{学校|がっこう}のプールで{泳|およ}ぐのが{楽|たの}しみだ。' },
+      'プリン': { k:'', p:'{名詞|めいし}', m:['{卵|たまご}・{牛乳|ぎゅうにゅう}・{砂糖|さとう}でつくる、なめらかであまい{洋菓子|ようがし}。'], e:'おやつに、よく{冷|ひ}えたプリンをいただいた。' },
+      'ぺんぎん': { k:'ペンギン', p:'{名詞|めいし}', m:['{空|そら}は{飛|と}べないけれど、{水|みず}の{中|なか}をとても{上手|じょうず}に{泳|およ}ぐ{鳥|とり}。'], e:'{水族館|すいぞくかん}で、ぺんぎんがよちよち{歩|ある}いていた。' },
+      'ほし': { k:'{星|ほし}', p:'{名詞|めいし}', m:['{夜空|よぞら}にきらきら{光|ひか}って{見|み}える{天体|てんたい}。'], e:'{雲|くも}のない{夜|よる}に、まんてんの{星|ほし}が{見|み}えた。' },
+      'ほたる': { k:'{蛍|ほたる}', p:'{名詞|めいし}', m:['{夏|なつ}の{夜|よる}、きれいな{水|みず}べでおしりをやさしく{光|ひか}らせて{飛|と}ぶ{昆虫|こんちゅう}。'], e:'{川|かわ}べで、ほたるのあわい{光|ひかり}をはじめて{見|み}た。' },
+      'ぼうし': { k:'{帽子|ぼうし}', p:'{名詞|めいし}', m:['{日|ひ}ざしや{寒|さむ}さから{頭|あたま}を{守|まも}るためにかぶるもの。'], e:'{外|そと}で{遊|あそ}ぶときは、わすれずに{帽子|ぼうし}をかぶろう。', syn:['キャップ','ハット'] },
+      'ボール': { k:'', p:'{名詞|めいし}', m:['なげたり、けったり、{打|う}ったりして{遊|あそ}ぶ{丸|まる}い{玉|たま}。'], e:'{広場|ひろば}で{友|とも}だちとボールをなげ{合|あ}って{遊|あそ}んだ。', syn:['{玉|たま}'] },
+      'ポテト': { k:'', p:'{名詞|めいし}', m:['じゃがいものこと。{細|ほそ}く{切|き}って{油|あぶら}であげたフライドポテトをさすことも{多|おお}い。'], e:'あげたてのあつあつポテトをみんなで{分|わ}けた。', syn:['じゃがいも'] },
+      'まくら': { k:'{枕|まくら}', p:'{名詞|めいし}', m:['ねるときに、{頭|あたま}をのせて{休|やす}めるための{道具|どうぐ}。'], e:'ふかふかのまくらに{頭|あたま}をのせて、ぐっすりねむった。' },
+      'まっち': { k:'マッチ', p:'{名詞|めいし}', m:['{細|ほそ}い{木|き}の{棒|ぼう}の{先|さき}をこすって、{火|ひ}をつけるための{道具|どうぐ}。'], e:'キャンプのとき、{大人|おとな}がまっちでたき{火|び}をつけた。' },
+      'まと': { k:'{的|まと}', p:'{名詞|めいし}', m:['{玉|たま}や{矢|や}をあてるためのめじるし。また、ねらう{目標|もくひょう}。'], e:'{弓矢|ゆみや}で、{的|まと}のまんなかをしっかりねらった。', syn:['ターゲット','{目標|もくひょう}'] },
+      'みそしる': { k:'{味噌汁|みそしる}', p:'{名詞|めいし}', m:['だしにみそをといて、とうふやわかめなどを{入|い}れた{日本|にほん}のしるもの。'], e:'あたたかいごはんに、とうふのみそしるがよく{合|あ}う。' },
+      'めがね': { k:'{眼鏡|めがね}', p:'{名詞|めいし}', m:['{遠|とお}くや{近|ちか}くの{文字|もじ}をはっきり{見|み}るために、{目|め}の{前|まえ}にかける{道具|どうぐ}。'], e:'めがねをかけると、{黒板|こくばん}の{字|じ}がよく{見|み}える。' },
+      'めだか': { k:'{目高|めだか}', p:'{名詞|めいし}', m:['{田|た}んぼや{小川|おがわ}にすむ、とても{小|ちい}さくて{元気|げんき}に{泳|およ}ぐ{魚|さかな}。'], e:'{教室|きょうしつ}のすいそうで、めだかの{赤|あか}ちゃんが{生|う}まれた。' },
+      'めろん': { k:'メロン', p:'{名詞|めいし}', m:['{皮|かわ}にあみめのもようがあり、とてもあまくていいにおいのするくだもの。'], e:'{特別|とくべつ}な{日|ひ}に、あまいめろんを{切|き}った。' },
+      'メロン': { k:'', p:'{名詞|めいし}', m:['あまくてかおりのよい、{大|おお}きな{丸|まる}いくだもの。'], e:'よくうれたメロンをスプーンですくって{食|た}べた。' },
+      'もも': { k:'{桃|もも}', p:'{名詞|めいし}', m:['うすいピンク{色|いろ}の{皮|かわ}で、とてもあまくてやわらかい{夏|なつ}のくだもの。'], e:'あまいにおいのするももを、{水|みず}で{洗|あら}って{食|た}べた。' },
+      'やま': { k:'{山|やま}', p:'{名詞|めいし}', m:['まわりの{土地|とち}より{高|たか}くもりあがった{場所|ばしょ}。{木|き}や{動物|どうぶつ}がたくさんいる。'], e:'ハイキングで、{緑豊|みどりゆた}かな{山|やま}にのぼった。', ant:['{海|うみ}','{谷|たに}'], idm:'「ちりも{積|つ}もれば{山|やま}となる」…{小|ちい}さなことでも{毎日|まいにち}つづけると、{大|おお}きな{成果|せいか}になるということ。' },
+      'よる': { k:'{夜|よる}', p:'{名詞|めいし}', m:['{太陽|たいよう}がしずんで{暗|くら}くなってから、{朝明|あさあ}るくなるまでの{時間|じかん}。'], e:'{夜|よる}になったら、{歯|は}をみがいて{早|はや}くねよう。', ant:['{朝|あさ}','{昼|ひる}'] },
+      'らいおん': { k:'ライオン', p:'{名詞|めいし}', m:['サバンナにすむ、オスのりっぱなたてがみが{特徴|とくちょう}の「{百獣|ひゃくじゅう}の{王|おう}」。'], e:'らいおんが{大|おお}きな{声|こえ}でほえていた。' },
+      'らくだ': { k:'{駱駝|らくだ}', p:'{名詞|めいし}', m:['{背中|せなか}にこぶをもち、さばくのような{暑|あつ}く{乾燥|かんそう}した{場所|ばしょ}でも{歩|ある}ける{動物|どうぶつ}。'], e:'らくだは{長|なが}いあいだ{水|みず}を{飲|の}まなくても{元気|げんき}に{歩|ある}ける。' },
+      'らっこ': { k:'ラッコ', p:'{名詞|めいし}', m:['{海|うみ}の{上|うえ}であおむけにうかび、おなかの{上|うえ}で{石|いし}を{使|つか}って{貝|かい}をわって{食|た}べる{動物|どうぶつ}。'], e:'らっこがぷかぷかうかんで{貝|かい}を{食|た}べていた。' },
+      'らっぱ': { k:'ラッパ', p:'{名詞|めいし}', m:['{息|いき}をふきこんで、{高|たか}く{元気|げんき}な{音|おと}を{出|だ}す{金属|きんぞく}の{楽器|がっき}。'], e:'{音楽隊|おんがくたい}が、らっぱをふきながら{行進|こうしん}した。', syn:['トランペット'] },
+      'ラジオ': { k:'', p:'{名詞|めいし}', m:['{電波|でんぱ}を{受|う}けとって、ニュースや{音楽|おんがく}を{声|こえ}と{音|おと}だけで{届|とど}ける{機械|きかい}。'], e:'{夏休|なつやす}みの{朝|あさ}、ラジオたいそうをして{体|からだ}を{動|うご}かした。' },
+      'りゅうぐうじょう': { k:'{竜宮城|りゅうぐうじょう}', p:'{名詞|めいし}', m:['{昔話|むかしばなし}「{浦島太郎|うらしまたろう}」に{出|で}てくる、{海|うみ}の{奥|おく}にある{美|うつく}しいお{城|しろ}。'], e:'カメの{背中|せなか}に{乗|の}って、{竜宮城|りゅうぐうじょう}へ{向|む}かった。' },
+      'りょうり': { k:'{料理|りょうり}', p:'{名詞|めいし}', m:['{食|た}べものを{切|き}ったり、{煮|に}たり、{焼|や}いたりしておいしくつくること。また、その{食|た}べもの。'], e:'お{休|やす}みの{日|ひ}に、カレーの{料理|りょうり}を{手伝|てつだ}った。', syn:['クッキング'] },
+      'りんご': { k:'{林檎|りんご}', p:'{名詞|めいし}', m:['{秋|あき}にとれる、{赤|あか}くて{丸|まる}いしゃきしゃきしたくだもの。'], e:'あまくておいしいりんごをうさぎの{形|かたち}に{切|き}った。' },
+      'ろうか': { k:'{廊下|ろうか}', p:'{名詞|めいし}', m:['{部屋|へや}と{部屋|へや}をつなぐ、{建物|たてもの}の{中|なか}の{細長|ほそなが}い{道|みち}。'], e:'{学校|がっこう}のろうかは、{右側|みぎがわ}を{静|しず}かに{歩|ある}く。' },
+      'ろけっと': { k:'ロケット', p:'{名詞|めいし}', m:['{宇宙|うちゅう}へ{人工衛星|じんこうえいせい}や{宇宙飛行士|うちゅうひこうし}を{運|はこ}ぶためののりもの。'], e:'{大|おお}きな{炎|ほのお}を{出|だ}して、ろけっとが{宇宙|うちゅう}へ{飛|と}び{立|た}った。' },
+      'ろびー': { k:'ロビー', p:'{名詞|めいし}', m:['ホテルや{美術館|びじゅつかん}などの{入口|いりぐち}{近|ちか}くにある、みんなが{休|やす}んだり{待|ま}ち{合|あ}わせたりする{広|ひろ}い{場所|ばしょ}。'], e:'ホテルのろびーで、みんなが{集|あつ}まるのを{待|ま}った。' }
+    };
+
+    // {漢字|ふりがな} マークアップを <ruby>漢字<rt>ふりがな</rt></ruby> へ自動変換
+    function formatRuby(text) {
+      if (!text) return '';
+      return String(text).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+    }
+
+    // 漢字のプレーンテキストを取得（プレイ画面のカードや結果チップ用）
+    function stripRuby(text) {
+      if (!text) return '';
+      return String(text).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1');
+    }
+
+    /**
+     * =====================================================================
+     * 2. 適応型（アダプティブ）出題バンク（2語：46問、3語：42問 ＝ 計88問）
+     * すべての単語は DICT のキーを参照しているため、100%辞書に収録済み
+     * =====================================================================
+     */
+    const CAT_KEYS = ['seion', 'dakuon', 'sokuon', 'youon', 'chouon', 'youchouon', 'katakana'];
+
+    const BANK_2 = [
+      // Lv1: 導入・短い基本語
+      { w:['いぬ','ねこ'], cats:['seion'], lv:1 },
+      { w:['やま','かわ'], cats:['seion'], lv:1 },
+      { w:['はな','くさ'], cats:['seion'], lv:1 },
+      { w:['さくら','うめ'], cats:['seion'], lv:1 },
+      { w:['つき','ほし'], cats:['seion'], lv:1 },
+      { w:['りんご','ばなな'], cats:['dakuon'], lv:1 },
+      { w:['ぱんだ','ごりら'], cats:['dakuon'], lv:1 },
+      { w:['ぶどう','めろん'], cats:['dakuon','chouon'], lv:1 },
+      { w:['かばん','めがね'], cats:['dakuon'], lv:1 },
+      { w:['テレビ','ラジオ'], cats:['katakana'], lv:1 },
+      { w:['カメラ','スマホ'], cats:['katakana'], lv:1 },
+      { w:['トマト','メロン'], cats:['katakana'], lv:1 },
+
+      // Lv2: 特殊音節の定着（促音・拗音・長音・拗長音・カタカナ）
+      { w:['きって','はがき'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['らっぱ','たいこ'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['ばった','こっぷ'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['がっこう','ねっこ'], cats:['sokuon','chouon','dakuon'], lv:2 },
+      { w:['ろけっと','まっち'], cats:['sokuon'], lv:2 },
+      { w:['しゃしん','かめら'], cats:['youon'], lv:2 },
+      { w:['おもちゃ','きんぎょ'], cats:['youon','dakuon'], lv:2 },
+      { w:['じてんしゃ','にんぎょう'], cats:['youon','youchouon','dakuon'], lv:2 },
+      { w:['けーき','ぷりん'], cats:['chouon','dakuon'], lv:2 },
+      { w:['ひこうき','ふね'], cats:['chouon'], lv:2 },
+      { w:['ぼうし','とけい'], cats:['chouon','dakuon'], lv:2 },
+      { w:['おかあさん','おとうさん'], cats:['chouon'], lv:2 },
+      { w:['ぎゅうにゅう','ぱん'], cats:['youchouon','dakuon'], lv:2 },
+      { w:['きょうしつ','ろうか'], cats:['youchouon','chouon'], lv:2 },
+      { w:['ちゅうしゃ','りょうり'], cats:['youchouon','youon'], lv:2 },
+      { w:['サッカー','テニス'], cats:['katakana','sokuon','chouon'], lv:2 },
+      { w:['ケーキ','プール'], cats:['katakana','chouon'], lv:2 },
+
+      // Lv3: 長い言葉の組み合わせ
+      { w:['きゅうきゅうしゃ','ぱとかー'], cats:['youchouon','chouon','youon'], lv:3 },
+      { w:['しょうぼうしゃ','しんかんせん'], cats:['youchouon','youon'], lv:3 },
+      { w:['アイスクリーム','チョコレート'], cats:['katakana','chouon','youon'], lv:3 },
+      { w:['エレベーター','エスカレーター'], cats:['katakana','chouon'], lv:3 },
+      { w:['ハンバーガー','スパゲッティ'], cats:['katakana','sokuon','chouon'], lv:3 },
+      { w:['としょかん','びじゅつかん'], cats:['youon','dakuon'], lv:3 },
+      { w:['かぶとむし','くわがたむし'], cats:['dakuon'], lv:3 },
+      { w:['あまがえる','かたつむり'], cats:['seion','dakuon'], lv:3 },
+      { w:['りゅうぐうじょう','うらしまたろう'], cats:['youchouon','chouon'], lv:3 },
+
+      // Lv4: 境界が見分けにくい言葉
+      { w:['はなび','びん'], cats:['dakuon'], lv:4 },
+      { w:['たいこ','こま'], cats:['seion','dakuon'], lv:4 },
+      { w:['しろくま','まくら'], cats:['seion'], lv:4 },
+      { w:['しんぶん','ぶんどき'], cats:['dakuon'], lv:4 },
+      { w:['かめ','らっぱ'], cats:['sokuon','dakuon'], lv:4 },
+      { w:['はなび','らいおん'], cats:['dakuon'], lv:4 },
+      { w:['めがね','こあら'], cats:['dakuon'], lv:4 },
+      { w:['ちょうちょ','チョコ'], cats:['youchouon','katakana'], lv:4 }
+    ];
+
+    const BANK_3 = [
+      // Lv1: 導入・短い基本語
+      { w:['やま','かわ','うみ'], cats:['seion'], lv:1 },
+      { w:['いぬ','ねこ','とり'], cats:['seion'], lv:1 },
+      { w:['はる','なつ','あき'], cats:['seion'], lv:1 },
+      { w:['あさ','ひる','よる'], cats:['seion'], lv:1 },
+      { w:['もも','なし','かき'], cats:['seion'], lv:1 },
+      { w:['ぞう','かば','ぺんぎん'], cats:['dakuon','chouon'], lv:1 },
+      { w:['かに','えび','たこ'], cats:['seion','dakuon'], lv:1 },
+      { w:['ピアノ','ギター','ドラム'], cats:['katakana','chouon'], lv:1 },
+      { w:['パン','ハム','ジャム'], cats:['katakana','youon'], lv:1 },
+      { w:['バス','タクシー','カー'], cats:['katakana','chouon'], lv:1 },
+
+      // Lv2: 特殊音節の定着
+      { w:['ろけっと','いす','まっち'], cats:['sokuon'], lv:2 },
+      { w:['きって','らっぱ','かっぱ'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['ばった','ねっこ','はっぱ'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['きゃべつ','とまと','にんじん'], cats:['youon','dakuon'], lv:2 },
+      { w:['しゃしん','いしゃ','かめら'], cats:['youon','dakuon'], lv:2 },
+      { w:['おもちゃ','おちゃ','きんぎょ'], cats:['youon','dakuon'], lv:2 },
+      { w:['すーぷ','ぱん','さらだ'], cats:['chouon','dakuon'], lv:2 },
+      { w:['ぼうし','とけい','くつ'], cats:['chouon','dakuon'], lv:2 },
+      { w:['ちょうちょ','はち','とんぼ'], cats:['youchouon','dakuon'], lv:2 },
+      { w:['きゅうり','ぶどう','りんご'], cats:['youchouon','dakuon'], lv:2 },
+      { w:['ぎゅうにゅう','ちゅうしゃ','りょうり'], cats:['youchouon','dakuon'], lv:2 },
+      { w:['ケーキ','プリン','ゼリー'], cats:['katakana','chouon'], lv:2 },
+      { w:['プール','ボール','ゴール'], cats:['katakana','chouon'], lv:2 },
+      { w:['サッカー','スキー','スケート'], cats:['katakana','sokuon','chouon'], lv:2 },
+      { w:['かさ','ながぐつ','かっぱ'], cats:['sokuon','dakuon'], lv:2 },
+      { w:['ほたる','せみ','とんぼ'], cats:['seion','dakuon'], lv:2 },
+
+      // Lv3: 長い言葉の組み合わせ
+      { w:['ひこうき','しんかんせん','じてんしゃ'], cats:['chouon','youon','dakuon'], lv:3 },
+      { w:['しょうぼうしゃ','ぱとかー','きゅうきゅうしゃ'], cats:['youchouon','chouon'], lv:3 },
+      { w:['アイスクリーム','ドーナツ','クッキー'], cats:['katakana','sokuon','chouon'], lv:3 },
+      { w:['ハンバーガー','ポテト','ジュース'], cats:['katakana','chouon','youon'], lv:3 },
+      { w:['きょうしつ','たいいくかん','としょかん'], cats:['youchouon','youon'], lv:3 },
+      { w:['おにぎり','みそしる','たまごやき'], cats:['seion','dakuon'], lv:3 },
+      { w:['ひまわり','あさがお','たんぽぽ'], cats:['seion','dakuon'], lv:3 },
+      { w:['エレベーター','かいだん','ろびー'], cats:['katakana','chouon'], lv:3 },
+      { w:['えんぴつ','けしごむ','じょうぎ'], cats:['youchouon','dakuon'], lv:3 },
+
+      // Lv4: 境界が見分けにくい言葉
+      { w:['かめ','らっぱ','ぱんだ'], cats:['sokuon','dakuon'], lv:4 },
+      { w:['りんご','ごりら','らっこ'], cats:['sokuon','dakuon'], lv:4 },
+      { w:['すいか','めだか','かめ'], cats:['dakuon'], lv:4 },
+      { w:['はなび','らいおん','おに'], cats:['dakuon'], lv:4 },
+      { w:['めがね','こあら','らくだ'], cats:['dakuon'], lv:4 },
+      { w:['たいこ','こま','まくら'], cats:['seion','dakuon'], lv:4 },
+      { w:['トマト','まと','とら'], cats:['katakana'], lv:4 }
+    ];
+
+    /**
+     * =====================================================================
+     * 3. 50音ソート正規化＆行判定ユーティリティ
+     * =====================================================================
+     */
+    const KANA_ROWS = [
+      { id:'all', label:'全' },
+      { id:'あ', label:'あ', chars:'あいうえお' },
+      { id:'か', label:'か', chars:'かきくけこ' },
+      { id:'さ', label:'さ', chars:'さしすせそ' },
+      { id:'た', label:'た', chars:'たちつてと' },
+      { id:'な', label:'な', chars:'なにぬねの' },
+      { id:'は', label:'は', chars:'はひふへほ' },
+      { id:'ま', label:'ま', chars:'まみむめも' },
+      { id:'や', label:'や', chars:'やゆよ' },
+      { id:'ら', label:'ら', chars:'らりるれろ' },
+      { id:'わ', label:'わ', chars:'わをん' }
+    ];
+
+    // カタカナ→ひらがな、濁音・半濁音・小書き文字を清音に正規化して50音順キーを作成
+    function toSortKey(word) {
+      let s = word.replace(/[\u30A1-\u30F6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+      const map = {
+        'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ',
+        'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ',
+        'ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ',
+        'だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と',
+        'ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ',
+        'ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ','ー':''
+      };
+      return [...s].map(c => map[c] !== undefined ? map[c] : c).join('');
+    }
+
+    function getKanaRow(word) {
+      const first = toSortKey(word)[0] || '';
+      const found = KANA_ROWS.find(r => r.chars && r.chars.includes(first));
+      return found ? found.id : 'あ';
+    }
+
+    /**
+     * =====================================================================
+     * 4. Web Audio API 和風効果音エンジン
+     * =====================================================================
+     */
+    class SoundEngine {
+      constructor() { this.enabled = true; this.ctx = null; }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+      tap(add) { this.tone(add ? 540 : 370, 0.08, 'triangle', 0.1); }
+      correct() {
+        this.tone(523.25, 0.2, 'sine', 0.13, 0);
+        this.tone(659.25, 0.2, 'sine', 0.13, 0.08);
+        this.tone(783.99, 0.34, 'sine', 0.14, 0.16);
+      }
+      newWord() {
+        this.tone(880, 0.14, 'sine', 0.1, 0.24);
+        this.tone(1046.5, 0.26, 'sine', 0.11, 0.34);
+      }
+      wrong() {
+        this.tone(240, 0.14, 'triangle', 0.1, 0);
+        this.tone(200, 0.2, 'triangle', 0.1, 0.11);
+      }
+      clear() {
+        [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.25, 'sine', 0.12, i * 0.08));
+      }
+    }
+    const sound = new SoundEngine();
+
+    /**
+     * =====================================================================
+     * 5. 学習履歴・辞書コレクションの永続化（localStorage）
+     * =====================================================================
+     */
+    const STATS_KEY = 'kotobamitsuke_stats_v2';
+    const DICT_KEY  = 'kotobamitsuke_dict_v2';
+    const UNREAD_KEY = 'kotobamitsuke_unread_v2';
+    function createDefaultStats() {
+      const cats = {};
+      CAT_KEYS.forEach(k => { cats[k] = { shown: 0, correct: 0, wrong: 0, hints: 0 }; });
+      return { totalCleared: 0, cats };
+    }
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (!raw) return createDefaultStats();
+        const parsed = JSON.parse(raw);
+        const base = createDefaultStats();
+        base.totalCleared = Number(parsed.totalCleared) || 0;
+        if (parsed.cats) {
+          CAT_KEYS.forEach(k => {
+            if (parsed.cats[k]) {
+              base.cats[k] = {
+                shown: Number(parsed.cats[k].shown) || 0,
+                correct: Number(parsed.cats[k].correct) || 0,
+                wrong: Number(parsed.cats[k].wrong) || 0,
+                hints: Number(parsed.cats[k].hints) || 0
+              };
+            }
+          });
+        }
+        return base;
+      } catch (e) { return createDefaultStats(); }
+    }
+
+    function saveStats(stats) {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+    }
+
+    function loadUnlocked() {
+      try {
+        const raw = localStorage.getItem(DICT_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(w => Boolean(DICT[w])) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveUnlocked(arr) {
+      try { localStorage.setItem(DICT_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+
+    function loadUnread() {
+      try {
+        const raw = localStorage.getItem(UNREAD_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(w => Boolean(DICT[w])) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveUnread(setObj) {
+      try { localStorage.setItem(UNREAD_KEY, JSON.stringify([...setObj])); } catch (e) {}
+    }
+
+    function markWordAsRead(wKey) {
+      if (wKey && app.unreadWords.has(wKey)) {
+        app.unreadWords.delete(wKey);
+        saveUnread(app.unreadWords);
+      }
+    }
+
+    const app = {
+      mode: 2,
+      setCount: 5,
+      stats: loadStats(),
+      unlocked: loadUnlocked(),     // 辞書に登録された単語キー配列
+      unreadWords: new Set(loadUnread()), // まだ辞書で意味を見ていない未読単語
+      qIndex: 0,
+      score: 0,
+      foundWords: [],
+      recentKeys: [],
+      currentQ: null,
+      splits: [],
+      solved: false,
+      hintLevel: 0,
+      activeScreen: 'home',
+      prevScreen: 'home',
+      dictRow: 'all',
+      dictSelected: null,
+      showRuby: false
+    };
+
+    function updateDictBadges() {
+      const count = app.unlocked.length;
+      document.querySelectorAll('.js-dict-count').forEach(el => { el.textContent = count; });
+    }
+
+    /**
+     * =====================================================================
+     * 6. 適応型（アダプティブ）出題アルゴリズム
+     * =====================================================================
+     */
+    function pickAdaptiveQuestion() {
+      const bank = app.mode === 2 ? BANK_2 : BANK_3;
+      const cleared = app.stats.totalCleared;
+      const maxLv = cleared >= 24 ? 4 : cleared >= 14 ? 3 : cleared >= 5 ? 2 : 1;
+
+      const eligible = bank.filter(q => q.lv <= maxLv);
+      const fresh = eligible.filter(q => !app.recentKeys.includes(q.w.join('/')));
+      const pool = fresh.length > 0 ? fresh : eligible;
+
+      const catWeights = {};
+      CAT_KEYS.forEach(k => {
+        const s = app.stats.cats[k];
+        const attempts = s.correct + s.wrong;
+        const wrongRate = attempts > 0 ? (s.wrong / attempts) : 0;
+        const hintRate = attempts > 0 ? Math.min(1, s.hints / attempts) : 0;
+        const novelty = s.shown === 0 ? 1.4 : Math.max(0, 0.8 - s.shown * 0.05);
+        catWeights[k] = 1.0 + wrongRate * 4.5 + hintRate * 1.2 + novelty;
+      });
+
+      const weights = pool.map(q => {
+        const avgCatW = q.cats.reduce((acc, c) => acc + (catWeights[c] || 1), 0) / q.cats.length;
+        const lvBoost = q.lv === maxLv ? 1.55 : (q.lv === maxLv - 1 ? 1.15 : 0.85);
+        return avgCatW * lvBoost;
+      });
+
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * totalW;
+      let chosen = pool[0];
+      for (let i = 0; i < pool.length; i++) {
+        r -= weights[i];
+        if (r <= 0) { chosen = pool[i]; break; }
+      }
+
+      app.recentKeys.push(chosen.w.join('/'));
+      if (app.recentKeys.length > 12) app.recentKeys.shift();
+
+      chosen.cats.forEach(c => { if (app.stats.cats[c]) app.stats.cats[c].shown++; });
+      saveStats(app.stats);
+      return chosen;
+    }
+
+    /**
+     * =====================================================================
+     * 7. 画面切替＆縦書きオートスケール
+     * =====================================================================
+     */
+    const screens = {
+      home: document.getElementById('screen-home'),
+      settings: document.getElementById('screen-settings'),
+      play: document.getElementById('screen-play'),
+      result: document.getElementById('screen-result'),
+      dict: document.getElementById('screen-dict')
+    };
+
+    function showScreen(name) {
+      if (name !== 'dict') app.prevScreen = name;
+      app.activeScreen = name;
+      Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
+      if (name === 'play') requestAnimationFrame(autoScaleBoard);
+    }
+
+    const leftStage = document.getElementById('left-stage');
+    const verticalBoard = document.getElementById('vertical-board');
+
+    function autoScaleBoard() {
+      if (app.activeScreen !== 'play' || !app.currentQ) return;
+      const fullStr = app.currentQ.w.join('');
+      const charCount = [...fullStr].length;
+      if (!charCount) return;
+
+      const rect = leftStage.getBoundingClientRect();
+      const availH = Math.max(180, rect.height - 20);
+      const availW = Math.max(120, rect.width - 20);
+
+      const units = charCount + (charCount - 1) * 0.38;
+      let cellH = Math.floor(availH / units);
+      cellH = Math.max(24, Math.min(104, cellH));
+
+      const slotH = Math.max(12, Math.min(34, Math.floor(cellH * 0.38)));
+      const fontSize = Math.max(20, Math.min(84, Math.floor(cellH * 0.82)));
+      const boardW = Math.min(availW, Math.max(112, Math.floor(fontSize * 2.3)));
+
+      verticalBoard.style.width = `${boardW}px`;
+      verticalBoard.querySelectorAll('.char-cell').forEach(el => {
+        el.style.height = `${cellH}px`;
+        el.style.fontSize = `${fontSize}px`;
+      });
+      verticalBoard.querySelectorAll('.divider-slot').forEach(el => {
+        el.style.height = `${slotH}px`;
+      });
+    }
+
+    new ResizeObserver(() => autoScaleBoard()).observe(document.body);
+    window.addEventListener('resize', autoScaleBoard);
+    window.addEventListener('orientationchange', () => setTimeout(autoScaleBoard, 120));
+
+    /**
+     * =====================================================================
+     * 8. プレイ画面ロジック
+     * =====================================================================
+     */
+    function startPlay() {
+      app.qIndex = 0;
+      app.score = 0;
+      app.foundWords = [];
+      document.getElementById('btn-finish-free').classList.toggle('hidden', app.setCount !== 0);
+      showScreen('play');
+      loadQuestion(pickAdaptiveQuestion());
+    }
+
+    function loadQuestion(q) {
+      app.currentQ = q;
+      app.splits = [];
+      app.solved = false;
+      app.hintLevel = 0;
+
+      const pText = document.getElementById('play-progress-text');
+      const pFill = document.getElementById('play-progress-fill');
+      if (app.setCount === 0) {
+        pText.textContent = `${app.qIndex + 1}もんめ`;
+        pFill.style.width = '100%';
+      } else {
+        pText.textContent = `${app.qIndex + 1} / ${app.setCount}`;
+        pFill.style.width = `${(app.qIndex / app.setCount) * 100}%`;
+      }
+
+      hideFeedback();
+      document.getElementById('btn-check').classList.remove('hidden');
+      document.getElementById('btn-check').disabled = true;
+      document.getElementById('btn-next').classList.add('hidden');
+      document.getElementById('btn-hint').disabled = false;
+      document.getElementById('btn-clear').disabled = false;
+
+      renderBoard();
+      renderRightWords();
+    }
+
+    function renderBoard() {
+      const fullStr = app.currentQ.w.join('');
+      const chars = [...fullStr];
+      const len = chars.length;
+      const req = app.mode - 1;
+      const isComplete = app.splits.length === req;
+      const sorted = [...app.splits].sort((a, b) => a - b);
+
+      verticalBoard.innerHTML = '';
+
+      chars.forEach((ch, idx) => {
+        let gClass = '';
+        let rClass = '';
+        if (isComplete) {
+          let gIdx = 0;
+          for (const sp of sorted) { if (idx >= sp) gIdx++; }
+          gClass = `group-${gIdx % 3}`;
+          if (idx === 0 || sorted.includes(idx)) rClass += ' round-top';
+          if (idx === len - 1 || sorted.includes(idx + 1)) rClass += ' round-bottom';
+        }
+
+        const cell = document.createElement('div');
+        cell.className = `char-cell ${gClass} ${rClass}`;
+        const glyph = document.createElement('span');
+        glyph.className = 'char-glyph';
+        glyph.textContent = ch;
+        cell.appendChild(glyph);
+        verticalBoard.appendChild(cell);
+
+        if (idx < len - 1) {
+          const pos = idx + 1;
+          const slot = document.createElement('button');
+          slot.type = 'button';
+          slot.className = `divider-slot ${app.splits.includes(pos) ? 'active' : ''}`;
+          slot.setAttribute('aria-label', `${pos}文字目のうしろをくぎる`);
+          const line = document.createElement('div');
+          line.className = 'divider-line';
+          slot.appendChild(line);
+          slot.addEventListener('click', () => onSlotTap(pos));
+          verticalBoard.appendChild(slot);
+        }
+      });
+
+      document.getElementById('btn-check').disabled = !isComplete || app.solved;
+      autoScaleBoard();
+    }
+
+    function renderRightWords() {
+      const fullStr = app.currentQ.w.join('');
+      const chars = [...fullStr];
+      const req = app.mode - 1;
+      const sorted = [...app.splits].sort((a, b) => a - b);
+      const remain = req - sorted.length;
+
+      const guideEl = document.getElementById('guide-text');
+      if (app.solved) {
+        guideEl.innerHTML = '<span style="color:var(--matcha);">◎ せいかい！ 右の 📖 で じてんが見れるよ</span>';
+      } else if (remain > 0) {
+        guideEl.innerHTML = `あと <span style="color:var(--shu);">${remain}か所</span> くぎってね`;
+      } else {
+        guideEl.textContent = '「こたえあわせ」を おしてね！';
+      }
+
+      const noticeEl = document.getElementById('new-notice-bar');
+      const hasUnreadInQ = app.solved && app.currentQ && app.currentQ.w.some(w => app.unreadWords.has(w));
+      noticeEl.classList.toggle('hidden', !hasUnreadInQ);
+
+      const parts = [];
+      let prev = 0;
+      sorted.forEach(sp => {
+        parts.push(chars.slice(prev, sp).join(''));
+        prev = sp;
+      });
+      parts.push(chars.slice(prev).join(''));
+
+      const area = document.getElementById('words-area');
+      area.innerHTML = '';
+
+      for (let i = 0; i < app.mode; i++) {
+        const hasPart = i < parts.length;
+        const text = hasPart ? parts[i] : '';
+        const card = document.createElement('div');
+        const colorCls = (sorted.length > 0 && hasPart) ? `c${i % 3}` : 'empty';
+        card.className = `word-card ${colorCls}`;
+
+        let kanjiHtml = '';
+        let dictBtnHtml = '';
+
+        if (app.solved && app.currentQ.w[i]) {
+          const wKey = app.currentQ.w[i];
+          const entry = DICT[wKey];
+          const plainKanji = entry ? stripRuby(entry.k) : '';
+          if (plainKanji && plainKanji !== wKey) {
+            kanjiHtml = `<span class="word-kanji">（${plainKanji}）</span>`;
+          }
+          const isNew = app.unreadWords.has(wKey);
+          dictBtnHtml = `
+            <button type="button" class="btn-card-dict" data-word="${wKey}" aria-label="${wKey}のじてんを開く">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                <line x1="8" y1="6" x2="8" y2="14"/>
+              </svg>
+              ${isNew ? '<span class="new-dot">新</span>' : ''}
+            </button>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="word-num">${i + 1}つめ</div>
+          <div class="word-body">
+            <div class="word-inline">
+              <span class="word-kana">${text || '・・・'}</span>
+              ${kanjiHtml}
+            </div>
+          </div>
+          ${dictBtnHtml}
+        `;
+
+        const dictBtn = card.querySelector('.btn-card-dict');
+        if (dictBtn) {
+          dictBtn.addEventListener('click', () => openDict(dictBtn.dataset.word));
+        }
+
+        area.appendChild(card);
+      }
+    }
+
+    function onSlotTap(pos) {
+      if (app.solved) return;
+      hideFeedback();
+      const req = app.mode - 1;
+      const idx = app.splits.indexOf(pos);
+      if (idx !== -1) {
+        app.splits.splice(idx, 1);
+        sound.tap(false);
+      } else {
+        if (app.splits.length >= req) app.splits.shift();
+        app.splits.push(pos);
+        sound.tap(true);
+      }
+      renderBoard();
+      renderRightWords();
+    }
+
+    function getCorrectSplits() {
+      const res = [];
+      let acc = 0;
+      for (let i = 0; i < app.currentQ.w.length - 1; i++) {
+        acc += [...app.currentQ.w[i]].length;
+        res.push(acc);
+      }
+      return res;
+    }
+
+    function checkAnswer() {
+      if (app.solved) return;
+      const user = [...app.splits].sort((a, b) => a - b);
+      const ans = getCorrectSplits();
+      const ok = user.length === ans.length && user.every((v, i) => v === ans[i]);
+
+      if (ok) {
+        app.solved = true;
+        app.score++;
+        app.stats.totalCleared++;
+        app.currentQ.cats.forEach(c => { if (app.stats.cats[c]) app.stats.cats[c].correct++; });
+        saveStats(app.stats);
+
+        // 辞書への自動登録＆未読リストへの追加
+        let hasNew = false;
+        app.currentQ.w.forEach(wKey => {
+          app.foundWords.push(wKey);
+          if (!app.unlocked.includes(wKey)) {
+            app.unlocked.push(wKey);
+            app.unreadWords.add(wKey);
+            hasNew = true;
+          }
+        });
+        if (hasNew) {
+          saveUnlocked(app.unlocked);
+          saveUnread(app.unreadWords);
+          updateDictBadges();
+        }
+
+        sound.correct();
+        if (hasNew) sound.newWord();
+        showFeedback(hasNew ? 'せいかい！ あたらしいことばを じてんに とうろく！' : 'すごい！ せいかい！', true);
+        renderRightWords();
+
+        if (app.setCount > 0) {
+          document.getElementById('play-progress-fill').style.width = `${((app.qIndex + 1) / app.setCount) * 100}%`;
+        }
+
+        document.getElementById('btn-check').classList.add('hidden');
+        document.getElementById('btn-hint').disabled = true;
+        document.getElementById('btn-clear').disabled = true;
+
+        const isLast = app.setCount > 0 && (app.qIndex + 1 >= app.setCount);
+        const btnNext = document.getElementById('btn-next');
+        btnNext.textContent = isLast ? 'けっかを みる ▶' : 'つぎのもんだいへ ▶';
+        btnNext.classList.remove('hidden');
+      } else {
+        app.currentQ.cats.forEach(c => { if (app.stats.cats[c]) app.stats.cats[c].wrong++; });
+        saveStats(app.stats);
+        sound.wrong();
+        showFeedback('もういちど みてみよう', false);
+        verticalBoard.classList.remove('animate-shake');
+        void verticalBoard.offsetWidth;
+        verticalBoard.classList.add('animate-shake');
+      }
+    }
+
+    function showHint() {
+      if (app.solved) return;
+      app.currentQ.cats.forEach(c => { if (app.stats.cats[c]) app.stats.cats[c].hints++; });
+      saveStats(app.stats);
+
+      const ans = getCorrectSplits();
+      const firstLen = [...app.currentQ.w[0]].length;
+      if (app.hintLevel === 0) {
+        app.hintLevel = 1;
+        showFeedback(`ヒント：1つめは「${firstLen}もじ」だよ`, false);
+        sound.tap(true);
+      } else {
+        const firstSplit = ans[0];
+        if (!app.splits.includes(firstSplit)) {
+          if (app.splits.length >= app.mode - 1) app.splits.shift();
+          app.splits.push(firstSplit);
+          renderBoard();
+          renderRightWords();
+        }
+        showFeedback(`ヒント：${firstSplit}もじめの うしろに せんを入れたよ`, false);
+        sound.tap(true);
+      }
+    }
+
+    function showFeedback(text, isOk) {
+      const el = document.getElementById('feedback-pill');
+      el.textContent = text;
+      el.classList.toggle('ok', !!isOk);
+      el.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      const el = document.getElementById('feedback-pill');
+      el.classList.add('hidden');
+    }
+
+    function goNext() {
+      app.qIndex++;
+      if (app.setCount > 0 && app.qIndex >= app.setCount) {
+        showResult();
+      } else {
+        sound.tap(true);
+        loadQuestion(pickAdaptiveQuestion());
+      }
+    }
+
+    function renderResultFoundList() {
+      const listEl = document.getElementById('result-found-list');
+      listEl.innerHTML = '';
+      if (app.foundWords.length === 0) {
+        listEl.innerHTML = '<div style="color:var(--sumi-sub); font-weight:700;">またチャレンジしよう！</div>';
+      } else {
+        app.foundWords.forEach(wKey => {
+          const entry = DICT[wKey];
+          const plainKanji = entry ? stripRuby(entry.k) : '';
+          const isNew = app.unreadWords.has(wKey);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'found-chip';
+          btn.innerHTML = `📖 ${wKey}${plainKanji && plainKanji !== wKey ? `<span>（${plainKanji}）</span>` : ''}${isNew ? '<span class="chip-new-dot">新</span>' : ''}`;
+          btn.addEventListener('click', () => openDict(wKey));
+          listEl.appendChild(btn);
+        });
+      }
+    }
+
+    function showResult() {
+      sound.clear();
+      document.getElementById('result-score').textContent = app.setCount > 0
+        ? `${app.setCount}もん中 ${app.score}もん せいかい！`
+        : `${app.score}もん せいかい！`;
+
+      renderResultFoundList();
+      showScreen('result');
+    }
+
+    /**
+     * =====================================================================
+     * 9. 国語辞典（ことばじてん）縦書き見開きロジック
+     * =====================================================================
+     */
+    function openDict(targetWord = null) {
+      sound.tap(true);
+      if (targetWord && app.unlocked.includes(targetWord)) {
+        app.dictRow = 'all';
+        app.dictSelected = targetWord;
+      } else if (!app.dictSelected || !app.unlocked.includes(app.dictSelected)) {
+        const sorted = getSortedUnlocked('all');
+        app.dictSelected = sorted.length > 0 ? sorted[0] : null;
+      }
+      if (app.dictSelected) {
+        markWordAsRead(app.dictSelected);
+      }
+      renderDict();
+      showScreen('dict');
+    }
+
+    function getSortedUnlocked(rowId) {
+      return app.unlocked
+        .filter(w => rowId === 'all' || getKanaRow(w) === rowId)
+        .sort((a, b) => toSortKey(a).localeCompare(toSortKey(b), 'ja'));
+    }
+
+    function renderDict() {
+      const totalAll = Object.keys(DICT).length;
+      const foundCount = app.unlocked.length;
+      document.getElementById('dict-stats-text').textContent = `みつけた数：${foundCount} / ${totalAll}`;
+      document.getElementById('dict-progress-fill').style.width = `${Math.round((foundCount / totalAll) * 100)}%`;
+
+      // 右端の「つめ（爪見出し）」描画
+      const tsumeEl = document.getElementById('kana-tsume-bar');
+      tsumeEl.innerHTML = '';
+      KANA_ROWS.forEach(row => {
+        const rowCount = row.id === 'all' ? foundCount : app.unlocked.filter(w => getKanaRow(w) === row.id).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `kana-tsume ${app.dictRow === row.id ? 'active' : ''} ${rowCount === 0 && row.id !== 'all' ? 'empty-row' : ''}`;
+        btn.textContent = row.label;
+        btn.addEventListener('click', () => {
+          app.dictRow = row.id;
+          const list = getSortedUnlocked(app.dictRow);
+          if (list.length > 0 && !list.includes(app.dictSelected)) {
+            app.dictSelected = list[0];
+            markWordAsRead(app.dictSelected);
+          }
+          sound.tap(true);
+          renderDict();
+        });
+        tsumeEl.appendChild(btn);
+      });
+
+      // 右ページ：縦書き50音一覧描画
+      const listEl = document.getElementById('dict-v-list');
+      listEl.innerHTML = '';
+      const words = getSortedUnlocked(app.dictRow);
+
+      if (foundCount === 0) {
+        listEl.innerHTML = `
+          <div class="dict-v-empty">
+            <div class="dict-v-empty-inner">
+              <div>まだ ことばが ありません</div>
+              <div style="font-size:0.86rem; font-weight:700;">せいかいすると 五十音じゅんに ならぶよ</div>
+            </div>
+          </div>
+        `;
+      } else if (words.length === 0) {
+        listEl.innerHTML = `
+          <div class="dict-v-empty">
+            <div class="dict-v-empty-inner">
+              <div>「${app.dictRow}」の行は まだ見つかっていないよ</div>
+            </div>
+          </div>
+        `;
+      } else {
+        words.forEach(wKey => {
+          const entry = DICT[wKey];
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = `dict-v-item ${app.dictSelected === wKey ? 'selected' : ''}`;
+          const plainKanji = stripRuby(entry.k);
+          const kanji = (plainKanji && plainKanji !== wKey) ? `<span class="dict-v-item-kanji">${formatRuby(entry.k)}</span>` : '';
+          const newTag = app.unreadWords.has(wKey) ? `<span class="dict-v-item-new">新</span>` : '';
+          item.innerHTML = `
+            <span class="dict-v-item-kana">${wKey}</span>
+            ${kanji}
+            ${newTag}
+          `;
+          item.addEventListener('click', () => {
+            app.dictSelected = wKey;
+            markWordAsRead(wKey);
+            sound.tap(true);
+            renderDict();
+          });
+          listEl.appendChild(item);
+        });
+      }
+
+      // 左ページ：完全縦書きの詳細紙面描画
+      const detailEl = document.getElementById('dict-detail-page');
+      if (!app.dictSelected || !DICT[app.dictSelected] || !app.unlocked.includes(app.dictSelected)) {
+        detailEl.innerHTML = `
+          <div class="dict-v-empty">
+            <div class="dict-v-empty-inner">
+              <div style="color:var(--sumi);">${formatRuby('{右|みぎ}のいちらんから {言葉|ことば}を {選|えら}んでね')}</div>
+              <div style="font-size:0.86em; font-weight:700;">${formatRuby('{意味|いみ}や {例文|れいぶん}が {国語辞典|こくごじてん}のように {見|み}られるよ')}</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const wKey = app.dictSelected;
+      const d = DICT[wKey];
+      const plainKanji = stripRuby(d.k);
+      const kanjiHtml = (plainKanji && plainKanji !== wKey) ? `<span class="dict-v-kanji">【${formatRuby(d.k)}】</span>` : '';
+      const circleNums = ['①', '②', '③'];
+      const meaningsHtml = d.m.map((txt, idx) =>
+        `<div>${d.m.length > 1 ? circleNums[idx] + ' ' : ''}${formatRuby(txt)}</div>`
+      ).join('');
+
+      const synHtml = (d.syn && d.syn.length) ? `
+        <div class="dict-v-sec">
+          <div class="dict-v-line">
+            <span class="dict-v-tag tag-rui">${formatRuby('{似|に}た{言葉|ことば}')}</span>
+            <div>${d.syn.map(s => formatRuby(s)).join('・')}</div>
+          </div>
+        </div>
+      ` : '';
+
+      const antHtml = (d.ant && d.ant.length) ? `
+        <div class="dict-v-sec">
+          <div class="dict-v-line">
+            <span class="dict-v-tag tag-han">${formatRuby('{反対|はんたい}の{言葉|ことば}')}</span>
+            <div>${d.ant.map(s => formatRuby(s)).join('・')}</div>
+          </div>
+        </div>
+      ` : '';
+
+      const idmHtml = d.idm ? `
+        <div class="dict-v-sec">
+          <div class="dict-v-line">
+            <span class="dict-v-tag tag-koto">${formatRuby('ことわざ・{慣用句|かんようく}')}</span>
+            <div class="dict-v-idiom">${formatRuby(d.idm)}</div>
+          </div>
+        </div>
+      ` : '';
+
+      detailEl.innerHTML = `
+        <div class="dict-v-sheet">
+          <div class="dict-v-head">
+            <span class="dict-v-kana">${wKey}</span>
+            ${kanjiHtml}
+            <span class="dict-v-pos">${formatRuby(d.p)}</span>
+          </div>
+
+          <div class="dict-v-sec">
+            <div class="dict-v-line">
+              <span class="dict-v-tag tag-imi">${formatRuby('{意味|いみ}')}</span>
+              <div>${meaningsHtml}</div>
+            </div>
+          </div>
+
+          <div class="dict-v-sec">
+            <div class="dict-v-line">
+              <span class="dict-v-tag tag-rei">${formatRuby('{例文|れいぶん}')}</span>
+              <div class="dict-v-example">「${formatRuby(d.e)}」</div>
+            </div>
+          </div>
+
+          ${synHtml}
+          ${antHtml}
+          ${idmHtml}
+        </div>
+      `;
+    }
+
+    /**
+     * =====================================================================
+     * 10. 効果音＆イベント登録
+     * =====================================================================
+     */
+    const btnToggleRuby = document.getElementById('btn-toggle-ruby');
+    btnToggleRuby.addEventListener('click', () => {
+      app.showRuby = !app.showRuby;
+      screens.dict.classList.toggle('ruby-hidden', !app.showRuby);
+      btnToggleRuby.classList.toggle('on', app.showRuby);
+      btnToggleRuby.setAttribute('aria-pressed', String(app.showRuby));
+      btnToggleRuby.textContent = app.showRuby ? 'ふりがな：オン' : 'ふりがな：オフ';
+      sound.tap(app.showRuby);
+    });
+
+    function updateSoundButtons() {
+      const txt = sound.enabled ? '🔊 おと ON' : '🔇 おと OFF';
+      document.querySelectorAll('.js-toggle-sound').forEach(btn => { btn.textContent = txt; });
+    }
+
+    document.querySelectorAll('.js-toggle-sound').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        updateSoundButtons();
+        if (sound.enabled) sound.tap(true);
+      });
+    });
+
+    document.querySelectorAll('.js-go-home').forEach(btn => {
+      btn.addEventListener('click', () => { sound.tap(false); showScreen('home'); });
+    });
+
+    document.querySelectorAll('.js-open-dict').forEach(btn => {
+      btn.addEventListener('click', () => openDict());
+    });
+
+    document.getElementById('btn-dict-back').addEventListener('click', () => {
+      sound.tap(false);
+      const backTo = app.prevScreen || 'home';
+      if (backTo === 'play' && app.currentQ) renderRightWords();
+      if (backTo === 'result') renderResultFoundList();
+      showScreen(backTo);
+    });
+
+    document.getElementById('btn-go-settings').addEventListener('click', () => { sound.tap(true); showScreen('settings'); });
+    document.getElementById('btn-start-play').addEventListener('click', () => { sound.tap(true); startPlay(); });
+    document.getElementById('btn-finish-free').addEventListener('click', showResult);
+    document.getElementById('btn-res-settings').addEventListener('click', () => showScreen('settings'));
+    document.getElementById('btn-res-retry').addEventListener('click', startPlay);
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        app.mode = Number(btn.dataset.mode);
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('selected', b === btn));
+        sound.tap(true);
+      });
+    });
+
+    document.querySelectorAll('[data-count]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        app.setCount = Number(btn.dataset.count);
+        document.querySelectorAll('[data-count]').forEach(b => b.classList.toggle('selected', b === btn));
+        sound.tap(true);
+      });
+    });
+
+    document.getElementById('btn-check').addEventListener('click', checkAnswer);
+    document.getElementById('btn-next').addEventListener('click', goNext);
+    document.getElementById('btn-hint').addEventListener('click', showHint);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      if (app.solved) return;
+      app.splits = [];
+      hideFeedback();
+      sound.tap(false);
+      renderBoard();
+      renderRightWords();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (app.activeScreen !== 'play') return;
+      if (e.key === 'Enter') {
+        const btnNext = document.getElementById('btn-next');
+        const btnCheck = document.getElementById('btn-check');
+        if (!btnNext.classList.contains('hidden')) goNext();
+        else if (!btnCheck.disabled && !btnCheck.classList.contains('hidden')) checkAnswer();
+      }
+    });
+
+    // 初期化
+    updateDictBadges();
+    updateSoundButtons();
+  </script>
+</body>
+</html>
