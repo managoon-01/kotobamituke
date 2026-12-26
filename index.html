@@ -1002,6 +1002,55 @@
       .dict-index-page { box-shadow: none; }
     }
 
+    /* 回答欄：長い言葉や漢字表記が追加されても、カードの枠を重ねない */
+    #screen-play .right-panel { overflow-y: auto; }
+    #screen-play .words-area {
+      flex: 1 0 0;
+      min-height: 112px;
+      justify-content: flex-start;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    #screen-play .word-card {
+      flex: 0 0 auto;
+      min-width: 0;
+    }
+    #screen-play .word-card:first-child { margin-top: auto; }
+    #screen-play .word-card:last-child { margin-bottom: auto; }
+    #screen-play .word-inline > span {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    /* 収まる場合は元の文字サイズを維持し、余裕がない時だけ回答欄を調整する */
+    @supports (container-type: size) and (width: 1cqw) {
+      #screen-play .words-area {
+        container-type: size;
+      }
+      #screen-play .word-card {
+        --card-slot: calc((100cqh - (var(--word-count, 2) - 1) * clamp(8px, 1.6vh, 14px)) / var(--word-count, 2));
+        padding-block: min(clamp(10px, 1.8vh, 18px), max(6px, calc(var(--card-slot) * 0.1)));
+        padding-inline: min(clamp(14px, 2vw, 22px), max(8px, 4.4cqw));
+        gap: min(12px, max(5px, 2.7cqw));
+      }
+      #screen-play .word-body { container-type: inline-size; }
+      #screen-play .word-num {
+        padding-inline: min(12px, max(6px, 3cqw));
+      }
+      #screen-play .word-kana {
+        font-size: min(clamp(1.6rem, 3.6vw, 2.5rem), max(1.125rem, calc(100cqw / (var(--chars, 1) * 1.08))), max(1.125rem, calc(var(--card-slot) * 0.31)));
+      }
+      #screen-play .word-kanji {
+        font-size: min(clamp(1.2rem, 2.4vw, 1.65rem), max(0.875rem, calc(100cqw / (var(--chars, 1) * 1.02))), max(0.875rem, calc(var(--card-slot) * 0.19)));
+      }
+      #screen-play .btn-card-dict {
+        width: min(52px, max(36px, 12cqw));
+        height: min(52px, max(36px, 12cqw));
+      }
+    }
+
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-7px); }
@@ -2012,6 +2061,7 @@
       parts.push(chars.slice(prev).join(''));
 
       const area = document.getElementById('words-area');
+      area.style.setProperty('--word-count', app.mode);
       area.innerHTML = '';
 
       for (let i = 0; i < app.mode; i++) {
@@ -2029,7 +2079,7 @@
           const entry = DICT[wKey];
           const plainKanji = entry ? stripRuby(entry.k) : '';
           if (plainKanji && plainKanji !== wKey) {
-            kanjiHtml = `<span class="word-kanji">（${plainKanji}）</span>`;
+            kanjiHtml = `<span class="word-kanji" style="--chars:${[...plainKanji].length + 2}">（${plainKanji}）</span>`;
           }
           const isNew = app.unreadWords.has(wKey);
           dictBtnHtml = `
@@ -2048,7 +2098,7 @@
           <div class="word-num">${i + 1}つめ</div>
           <div class="word-body">
             <div class="word-inline">
-              <span class="word-kana">${text || '・・・'}</span>
+              <span class="word-kana" style="--chars:${[...(text || '・・・')].length}">${text || '・・・'}</span>
               ${kanjiHtml}
             </div>
           </div>
